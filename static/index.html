@@ -29,6 +29,20 @@
 <p class="note">Клавиатура: Пробел — PTT, ← → — канал, 1 — канал 16, M — меню, Enter, Esc.</p>
 </section>
 <aside>
+<div class="card" id="auth"><h2>Курсант</h2>
+<div id="auth-out">
+<label>Логин <input id="u" autocomplete="username"></label>
+<label>Пароль <input id="p" type="password" autocomplete="current-password"></label>
+<label>ФИО (только при регистрации) <input id="fn" autocomplete="name"></label>
+<div class="arow"><button class="k" id="login">Войти</button><button class="k" id="reg">Регистрация</button></div>
+</div>
+<div id="auth-in" hidden>
+<p>Вы вошли: <b id="who"></b> · <span id="att"></span></p>
+<div class="arow"><button class="k" id="start">Начать S03</button><button class="k" id="finish">Завершить</button><button class="k" id="logout">Выйти</button></div>
+<ul class="hist" id="hist"></ul>
+</div>
+<p class="hint" id="authmsg" role="alert"></p>
+</div>
 <div class="card"><h2>Журнал событий (VHF04)</h2><div id="log" aria-live="off"></div></div>
 <div class="card"><h2>Правила ТЗ, которые уже работают в макете</h2><ul class="rules" id="rules"></ul>
 <p class="note">Отметка ✔ появляется, когда правило проверено вашим действием. Пункты меню — экраны-описания: в финальной версии вместо них нужна полная логика.</p></div>

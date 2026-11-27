@@ -14,7 +14,7 @@ const MENU=[
 ['Экран и звук',[['Яркость и контраст','info','Регулятор DIM на панели.'],['Громкость и SQL','info','Регуляторы VOL и SQL на панели. VHF06.'],['Оповещения','info','Допустимые настройки, обязательные не отключаются. DSC10.']]],
 ['Проверки',[['Самопроверка','test','Безопасная проверка станции. S12.'],['Сведения об аппарате','info','Версия профиля, бренд, сборка. VHF01.']]]];
 const utc=()=>new Date().toISOString().slice(11,19)+' UTC';
-function send(t){try{fetch('/api/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,channel:S.ch,mode:S.mode,ts:new Date().toISOString()})}).catch(()=>{})}catch(e){}}
+function send(t){if(!A.attempt)return;api('/api/attempts/'+A.attempt+'/events',{method:'POST',body:JSON.stringify({text:t,channel:S.ch,client_ts:new Date().toISOString()})}).catch(()=>{})}
 function log(t){send(t);S.seq++;const d=document.createElement('div');d.textContent=String(S.seq).padStart(3,'0')+' '+utc().slice(0,8)+' '+t;$('log').prepend(d)}
 function hint(t){$('hint').textContent=S.mode==='Обучение'?'Подсказка: '+t:''}
 function draw(){const L=$('lcd');L.className='lcd'+(S.on?'':' off');L.style.opacity=S.on?$('dim').value/10:1;
@@ -64,3 +64,54 @@ document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{document.qu
 let held=0;document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();if(!held){held=1;ptt(1)}}else if(e.key==='ArrowRight')setCh(S.ch+1);else if(e.key==='ArrowLeft')setCh(S.ch-1);else if(e.key==='1')setCh(16);else if(e.key==='m')openMenu();else if(e.key==='Enter'&&!(e.target.tagName==='BUTTON'))ent();else if(e.key==='Escape')back();else if(e.key==='ArrowDown'&&S.menu){e.preventDefault();nav(1)}else if(e.key==='ArrowUp'&&S.menu){e.preventDefault();nav(-1)}});
 document.addEventListener('keyup',e=>{if(e.code==='Space'){held=0;ptt(0)}});
 setInterval(()=>{if(S.on&&!S.menu)draw()},1000);hint('включите станцию кнопкой PWR.');draw();
+
+/* ---- Вход, регистрация, попытки ---- */
+const A={token:null,user:null,attempt:null};
+try{A.token=localStorage.getItem('mbtoken')}catch(e){}
+async function api(path,opts={}){
+  const h={'Content-Type':'application/json'};
+  if(A.token)h.Authorization='Bearer '+A.token;
+  const r=await fetch(path,{...opts,headers:h});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:'Проверьте введённые данные');
+  return d;
+}
+const authMsg=t=>{$('authmsg').textContent=t};
+function renderAuth(hist){
+  const on=!!A.user;$('auth-out').hidden=on;$('auth-in').hidden=!on;
+  if(!on)return;
+  $('who').textContent=A.user.full_name||A.user.username;
+  $('att').textContent=A.attempt?'попытка №'+A.attempt+' идёт':'попытка не начата';
+  $('start').disabled=!!A.attempt;$('finish').disabled=!A.attempt;
+  if(hist){const ul=$('hist');ul.innerHTML='';hist.forEach(a=>{const li=document.createElement('li');
+    li.textContent='№'+a.id+' · '+a.scenario_id+' · '+a.mode+' · '+a.started_at.replace('T',' ').slice(0,16)+' · '+({in_progress:'идёт',finished:'завершена',abandoned:'прервана'}[a.status]||a.status);ul.appendChild(li)})}
+}
+async function loadMe(){
+  try{const d=await api('/api/me');A.user=d.user;A.attempt=d.active_attempt;renderAuth(d.attempts)}
+  catch(e){A.token=null;A.user=null;A.attempt=null;try{localStorage.removeItem('mbtoken')}catch(x){}renderAuth()}
+}
+async function authDo(kind){
+  try{
+    const body={username:$('u').value.trim(),password:$('p').value};
+    if(kind==='register')body.full_name=$('fn').value.trim();
+    const d=await api('/api/'+kind,{method:'POST',body:JSON.stringify(body)});
+    A.token=d.token;try{localStorage.setItem('mbtoken',d.token)}catch(e){}
+    $('p').value='';authMsg('');await loadMe();
+  }catch(e){authMsg(e.message)}
+}
+async function startAttempt(){
+  try{const d=await api('/api/attempts',{method:'POST',body:JSON.stringify({scenario_id:'S03',mode:S.mode})});
+    A.attempt=d.id;log('Попытка №'+d.id+' начата, сценарий S03, режим «'+S.mode+'»');authMsg('');await loadMe()}
+  catch(e){authMsg(e.message)}
+}
+async function finishAttempt(){
+  if(!A.attempt)return;
+  try{log('Попытка №'+A.attempt+' завершена');const id=A.attempt;
+    await new Promise(r=>setTimeout(r,300));
+    await api('/api/attempts/'+id+'/finish',{method:'POST'});A.attempt=null;authMsg('');await loadMe()}
+  catch(e){authMsg(e.message)}
+}
+function logout(){A.token=null;A.user=null;A.attempt=null;try{localStorage.removeItem('mbtoken')}catch(e){}renderAuth()}
+$('login').onclick=()=>authDo('login');$('reg').onclick=()=>authDo('register');
+$('start').onclick=startAttempt;$('finish').onclick=finishAttempt;$('logout').onclick=logout;
+if(A.token)loadMe();

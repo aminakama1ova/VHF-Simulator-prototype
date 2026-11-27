@@ -38,3 +38,11 @@ aside{display:flex;flex-direction:column;gap:14px;min-width:0}
 .rules b{min-width:52px;color:var(--ink)}
 .hint{color:var(--amber);font-size:13px;min-height:20px}.note{font-size:12px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+[hidden]{display:none!important}
+.arow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.arow .k{flex:1;min-width:90px}
+#auth label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute);margin-bottom:6px}
+#auth input{background:#0c1311;color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:7px 8px;font:inherit}
+#auth p{margin:0 0 4px}
+.hist{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mute)}
