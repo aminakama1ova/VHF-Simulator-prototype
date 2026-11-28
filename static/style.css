@@ -46,3 +46,14 @@ aside{display:flex;flex-direction:column;gap:14px;min-width:0}
 #auth input{background:#0c1311;color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:7px 8px;font:inherit}
 #auth p{margin:0 0 4px}
 .hist{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mute)}
+
+#auth select{background:#0c1311;color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:7px 8px;font:inherit}
+#t-cond{margin:0 0 8px}
+.par{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 8px;font-size:14px}
+.par dt{color:var(--mute)}.par dd{margin:0}
+.score{font-size:20px;font-weight:700;margin:0 0 4px;color:var(--ok)}
+.res{list-style:none;margin:8px 0;padding:0;font-size:14px}
+.res .grp{margin-top:10px;font-weight:700;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.res .it{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid #1d2a25}
+.res .it span{color:var(--mute);font-size:13px}
+.res .it.ok b{color:var(--ok)}.res .it.partial b{color:var(--amber)}.res .it.fail b{color:#ff8a80}

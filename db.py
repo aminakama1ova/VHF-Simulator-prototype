@@ -38,9 +38,24 @@ CREATE TABLE IF NOT EXISTS attempt_events (
     ts TEXT NOT NULL,            -- время сервера
     client_ts TEXT,              -- время браузера
     channel INTEGER,
-    text TEXT NOT NULL
+    text TEXT NOT NULL,
+    code TEXT,                   -- машинный код действия (ptt_on, distress_sent ...)
+    data TEXT                    -- JSON с подробностями и состоянием станции
 );
 CREATE INDEX IF NOT EXISTS idx_events_attempt ON attempt_events(attempt_id);
+CREATE TABLE IF NOT EXISTS login_failures (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL,
+    ts TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_fail_user ON login_failures(username);
+CREATE TABLE IF NOT EXISTS attempt_results (
+    attempt_id INTEGER PRIMARY KEY REFERENCES attempts(id),
+    earned INTEGER NOT NULL,
+    max_auto INTEGER NOT NULL,
+    details TEXT NOT NULL,       -- JSON: разбивка по пунктам
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -49,10 +64,19 @@ def now() -> str:
 
 
 def connect(path=DB_PATH) -> sqlite3.Connection:
-    con = sqlite3.connect(path)
+    # check_same_thread=False: FastAPI выполняет запрос в разных потоках
+    con = sqlite3.connect(path, timeout=10, check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys=ON")
     con.executescript(SCHEMA)
+    # база от прошлых версий: добавляем новые столбцы, если их ещё нет
+    for column in ("code", "data"):
+        cols = [r["name"] for r in con.execute("PRAGMA table_info(attempt_events)")]
+        if column not in cols:
+            try:
+                con.execute(f"ALTER TABLE attempt_events ADD COLUMN {column} TEXT")
+            except sqlite3.OperationalError:
+                pass
     return con
 
 

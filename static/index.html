@@ -38,10 +38,24 @@
 </div>
 <div id="auth-in" hidden>
 <p>Вы вошли: <b id="who"></b> · <span id="att"></span></p>
-<div class="arow"><button class="k" id="start">Начать S03</button><button class="k" id="finish">Завершить</button><button class="k" id="logout">Выйти</button></div>
+<label>Сценарий <select id="scn"></select></label>
+<div class="arow"><button class="k" id="start">Начать</button><button class="k" id="finish">Завершить</button><button class="k" id="logout">Выйти</button></div>
 <ul class="hist" id="hist"></ul>
 </div>
 <p class="hint" id="authmsg" role="alert"></p>
+</div>
+<div class="card" id="task" hidden>
+<h2 id="t-title"></h2>
+<p id="t-cond"></p>
+<dl class="par" id="t-par"></dl>
+<p class="hint" id="t-hint" aria-live="polite"></p>
+</div>
+<div class="card" id="result" hidden>
+<h2>Результат</h2>
+<p class="score" id="res-score"></p>
+<p class="note" id="res-note"></p>
+<ul class="res" id="res-items"></ul>
+<div class="arow"><button class="k" id="again">Начать заново</button><button class="k" id="res-close">Закрыть</button></div>
 </div>
 <div class="card"><h2>Журнал событий (VHF04)</h2><div id="log" aria-live="off"></div></div>
 <div class="card"><h2>Правила ТЗ, которые уже работают в макете</h2><ul class="rules" id="rules"></ul>
