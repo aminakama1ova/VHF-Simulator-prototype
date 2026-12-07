@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MARINE BOLASHAK — симулятор VHF DSC</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=VT323&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/cabinet.css"></head><body>
+<div class="top"><b>MARINE BOLASHAK</b>
+<nav class="tabs" id="tabs" aria-label="Разделы" hidden></nav>
+<div class="modes" role="group" aria-label="Режим"><button aria-pressed="true" data-m="Обучение">Обучение</button><button aria-pressed="false" data-m="Свободная практика">Свободная практика</button><button aria-pressed="false" data-m="Теор. экзамен">Теор. экзамен</button><button aria-pressed="false" data-m="Практ. экзамен">Практ. экзамен</button></div>
+<span class="badge">Учебный симулятор · без эфира</span></div>
+<main>
+<section class="radio" aria-label="Виртуальная радиостанция">
+<div class="brand"><strong>MARINE BOLASHAK</strong><span>VHF DSC класс A · MB-VHF-DSC</span></div>
+<div class="lcd off" id="lcd" role="status" aria-live="polite"></div>
+<div class="ctl">
+<label>VOL <input type="range" id="vol" min="0" max="10" value="6" aria-label="Громкость"></label>
+<label>SQL <input type="range" id="sql" min="0" max="10" value="3" aria-label="Шумоподавление"></label>
+<label>DIM <input type="range" id="dim" min="3" max="10" value="10" aria-label="Яркость"></label></div>
+<div class="keys">
+<button class="k" id="pwr" aria-pressed="false">PWR</button>
+<button class="k" id="chd">CH ▼</button><button class="k" id="chu">CH ▲</button><button class="k" id="c16">16</button>
+<button class="k" id="hl" aria-pressed="false">HI / LO</button><button class="k" id="dw" aria-pressed="false">DW</button><button class="k" id="scan" aria-pressed="false">SCAN</button><button class="k" id="gnss" aria-pressed="true">GNSS</button>
+<button class="k" id="menu">MENU</button><button class="k" id="up">▲</button><button class="k" id="dn">▼</button><button class="k" id="ent">ENT</button>
+<button class="k" id="back">BACK</button><button class="k" id="call">CALL</button><button class="k ptt" id="ptt" aria-pressed="false">PTT · удерживать (Пробел)</button>
+</div>
+<div class="dist">
+<button class="k flap" id="flap" aria-pressed="false">Крышка DISTRESS: закрыта</button>
+<button class="k dbtn" id="dist" disabled>DISTRESS · держать 3 с<i id="dprog"></i></button></div>
+<p class="hint" id="hint"></p>
+<p class="note">Клавиатура: Пробел — PTT, ← → — канал, 1 — канал 16, M — меню, Enter, Esc.</p>
+</section>
+<aside>
+<div class="card" id="auth"><h2>Курсант</h2>
+<div id="auth-out">
+<label>Логин <input id="u" autocomplete="username"></label>
+<label>Пароль <input id="p" type="password" autocomplete="current-password"></label>
+<label>ФИО (только при регистрации) <input id="fn" autocomplete="name"></label>
+<div class="arow"><button class="k" id="login">Войти</button><button class="k" id="reg">Регистрация</button></div>
+</div>
+<div id="auth-in" hidden>
+<p>Вы вошли: <b id="who"></b> · <span id="att"></span></p>
+<label>Сценарий <select id="scn"></select></label>
+<div class="arow"><button class="k" id="start">Начать</button><button class="k" id="finish">Завершить</button><button class="k" id="logout">Выйти</button></div>
+<ul class="hist" id="hist"></ul>
+</div>
+<p class="hint" id="authmsg" role="alert"></p>
+</div>
+<div class="card" id="task" hidden>
+<h2 id="t-title"></h2>
+<p id="t-cond"></p>
+<dl class="par" id="t-par"></dl>
+<p class="hint" id="t-hint" aria-live="polite"></p>
+</div>
+<div class="card" id="result" hidden>
+<h2>Результат</h2>
+<p class="score" id="res-score"></p>
+<p class="note" id="res-note"></p>
+<ul class="res" id="res-items"></ul>
+<div class="arow"><button class="k" id="again">Начать заново</button><button class="k" id="res-close">Закрыть</button></div>
+</div>
+<div class="card"><h2>Журнал событий (VHF04)</h2><div id="log" aria-live="off"></div></div>
+<div class="card"><h2>Правила ТЗ, которые уже работают в макете</h2><ul class="rules" id="rules"></ul>
+<p class="note">Отметка ✔ появляется, когда правило проверено вашим действием. Пункты меню — экраны-описания: в финальной версии вместо них нужна полная логика.</p></div>
+</aside></main>
+<section id="view" class="view" hidden></section>
+<script src="/static/app.js"></script>
+<script src="/static/cabinet.js"></script></body></html>

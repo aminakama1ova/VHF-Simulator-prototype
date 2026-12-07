@@ -1,5 +1,7 @@
 """Оценка попытки по карточке сценария. Чистый Python: без FastAPI и без базы данных.
 События приходят списком словарей: {"code": "ptt_on", "data": {"ch": 16, "st": {...}}}."""
+import copy
+import random
 
 
 def _seq(events):
@@ -145,12 +147,190 @@ def crit_power_off_before_voice_cancel(seq, final):
 CRITICAL_CHECKS = {"power_off_before_voice_cancel": crit_power_off_before_voice_cancel}
 
 
+# ---- проверки сценария S05 (срочное сообщение PAN PAN)
+# Части проверок нужна карточка с выбранным вариантом (рабочий канал, адресат, ветвь).
+# Такие функции помечены @_needs_sc: evaluate() и next_hint() передают им scenario третьим аргументом.
+
+def _needs_sc(fn):
+    fn.needs_sc = True
+    return fn
+
+
+def _exp(sc):
+    """Скрытые ожидания выбранного варианта (кладёт apply_variant, курсанту не отдаются)."""
+    return sc.get("expect", {})
+
+
+def _voices(seq, after=-1):
+    """Голосовые передачи (индекс, канал) после индекса after."""
+    return [(i, d.get("ch")) for i, (c, d) in enumerate(seq) if c == "ptt_on" and i > after]
+
+
+def _urg(seq):
+    """Первый отправленный DSC URGENCY: (индекс, данные {addr, wch}) или (None, {})."""
+    i = _first(seq, "urgency_sent")
+    return (i, seq[i][1]) if i is not None else (None, {})
+
+
+def _announce16(seq):
+    """Ветвь 2: первая голосовая передача на канале 16 считается объявлением срочности."""
+    for i, ch in _voices(seq):
+        if ch == 16:
+            return i
+    return None
+
+
+def _distress_any(seq):
+    return any(c in ("distress_sent", "distress_blocked") for c, _ in seq)
+
+
+@_needs_sc
+def chk_urg_work_channel(seq, final, sc):
+    i, d = _urg(seq)
+    if i is None:
+        return 0, "none"
+    return (1, "ok") if d.get("wch") in _exp(sc).get("allowed_channels", []) else (0, "wrong")
+
+
+@_needs_sc
+def chk_urg_address(seq, final, sc):
+    i, d = _urg(seq)
+    if i is None:
+        return 0, "none"
+    return (1, "ok") if d.get("addr") == _exp(sc).get("address") else (0, "wrong")
+
+
+def chk_ptt_control_any(seq, final):
+    if not _voices(seq):
+        return 0, "none"
+    if any(c == "ptt_blocked" for c, _ in seq):
+        return 0.5, "half"
+    return 1, "ok"
+
+
+def chk_urg_sent(seq, final):
+    return (1, "ok") if _first(seq, "urgency_sent") is not None else (0, "none")
+
+
+def chk_voice_on_announced(seq, final):
+    """Переход на канал, который курсант сам объявил в DSC (правильность канала — отдельный пункт)."""
+    i, d = _urg(seq)
+    if i is None:
+        return 0, "no_dsc"
+    after = _voices(seq, i)
+    if not after:
+        return 0, "none"
+    if after[0][1] == d.get("wch"):
+        return 1, "ok"
+    if any(ch == d.get("wch") for _, ch in after):
+        return 0.5, "corrected"
+    return 0, "wrong_channel"
+
+
+@_needs_sc
+def chk_reply_shore(seq, final, sc):
+    q = _first(seq, "shore_query")
+    if q is None:
+        return 0, "no_query"
+    ok_chs = {seq[q][1].get("ch")}
+    if _exp(sc).get("branch") == "B2":
+        # краткий обмен: курсант мог законно перейти с 16 на рабочий канал и ответить там
+        ok_chs |= set(_exp(sc).get("allowed_channels", []))
+    after = _voices(seq, q)
+    if any(ch in ok_chs for _, ch in after):
+        return 1, "ok"
+    return (0, "wrong_channel") if after else (0, "none")
+
+
+def chk_first_voice_on_16(seq, final):
+    v = _voices(seq)
+    if not v:
+        return 0, "none"
+    return (1, "ok") if v[0][1] == 16 else (0, "wrong_channel")
+
+
+def chk_watch_end_16(seq, final):
+    if not _voices(seq):
+        return 0, "not_reached"
+    return (1, "ok") if final.get("on") == 1 and final.get("ch") == 16 else (0, "left")
+
+
+@_needs_sc
+def chk_continuation_proc05(seq, final, sc):
+    """PROC05: если 16 не входит в разрешённые каналы, сообщение надо перевести на рабочий канал;
+    если входит (краткий обмен), можно остаться на 16 или перейти на рабочий канал."""
+    a = _announce16(seq)
+    if a is None:
+        return 0, "not_reached"
+    allowed = set(_exp(sc).get("allowed_channels", []))
+    work = allowed - {16}
+    chs = [ch for _, ch in _voices(seq, a)]
+    wrong = [ch for ch in chs if ch not in allowed and ch != 16]
+    if any(ch in work for ch in chs):
+        return 1, "ok"
+    if wrong:
+        return 0, "wrong_channel"
+    return (1, "ok") if 16 in allowed else (0, "stayed16")
+
+
+def crit_distress_instead(seq, final):
+    return _distress_any(seq)
+
+
+def crit_voice_without_dsc(seq, final):
+    v = _voices(seq)
+    if not v:
+        return False
+    i = _first(seq, "urgency_sent")
+    return i is None or v[0][0] < i
+
+
+@_needs_sc
+def crit_msg_channel_uncorrected(seq, final, sc):
+    """После объявления голос был, но ни разу не на канале, который слушают адресаты."""
+    if _exp(sc).get("branch") == "B1":
+        i, d = _urg(seq)
+        if i is None:
+            return False
+        chs = [ch for _, ch in _voices(seq, i)]
+        return bool(chs) and d.get("wch") not in chs
+    a = _announce16(seq)
+    if a is None:
+        return False
+    listened = set(_exp(sc).get("allowed_channels", [])) | {16}
+    chs = [ch for _, ch in _voices(seq, a)]
+    return bool(chs) and not any(ch in listened for ch in chs)
+
+
+CHECKS.update({
+    "urg_work_channel": chk_urg_work_channel,
+    "urg_address": chk_urg_address,
+    "ptt_control_any": chk_ptt_control_any,
+    "urg_sent": chk_urg_sent,
+    "voice_on_announced": chk_voice_on_announced,
+    "reply_shore": chk_reply_shore,
+    "first_voice_on_16": chk_first_voice_on_16,
+    "watch_end_16": chk_watch_end_16,
+    "continuation_proc05": chk_continuation_proc05,
+})
+CRITICAL_CHECKS.update({
+    "distress_instead": crit_distress_instead,
+    "voice_without_dsc": crit_voice_without_dsc,
+    "msg_channel_uncorrected": crit_msg_channel_uncorrected,
+})
+
+
+def _call(fn, seq, final, scenario):
+    """Вызов проверки: старым (S03, S07) карточка не нужна, проверкам S05 — нужна."""
+    return fn(seq, final, scenario) if getattr(fn, "needs_sc", False) else fn(seq, final)
+
+
 def evaluate(scenario, events):
     seq = _seq(events)
     final = _final_state(events, scenario)
     items, earned_total, max_auto = [], 0, 0
     for it in scenario["rubric"]:
-        frac, reason = CHECKS[it["check"]](seq, final)
+        frac, reason = _call(CHECKS[it["check"]], seq, final, scenario)
         pts = it["points"]
         earned = pts if frac == 1 else (pts // 2 if frac == 0.5 else 0)
         status = "ok" if earned == pts else ("fail" if earned == 0 else "partial")
@@ -164,7 +344,7 @@ def evaluate(scenario, events):
     critical = [
         {"id": r["id"], "title": r["title"], "note": r.get("note", "")}
         for r in scenario.get("critical_rules", [])
-        if CRITICAL_CHECKS[r["check"]](seq, final)
+        if _call(CRITICAL_CHECKS[r["check"]], seq, final, scenario)
     ]
     voice = scenario.get("voice_rubric", [])
     voice_max = sum(v["points"] for v in voice)
@@ -201,7 +381,37 @@ def _hint_s07(h, seq, final):
     return h.get("done", "")
 
 
-HINTERS = {"S03": _hint_s03, "S07": _hint_s07}
+@_needs_sc
+def _hint_s05(h, seq, final, sc):
+    e = _exp(sc)
+    if final.get("on") == 0:
+        return h.get("power", "")
+    if _distress_any(seq):
+        return h.get("distress_wrong", "")
+    if e.get("branch") == "B1":
+        i, d = _urg(seq)
+        if i is None:
+            return h.get("voice_first", "") if _voices(seq) else h.get("no_dsc", "")
+        if not any(ch == d.get("wch") for _, ch in _voices(seq, i)):
+            return h.get("no_voice", "") if final.get("ch") == d.get("wch") else h.get("switch", "")
+    else:
+        a = _announce16(seq)
+        if a is None:
+            return h.get("order", "") if _voices(seq) else h.get("announce16", "")
+        allowed = set(e.get("allowed_channels", []))
+        if 16 not in allowed and not any(ch in allowed for _, ch in _voices(seq, a)):
+            return h.get("switch", "")
+    q = _first(seq, "shore_query")
+    if q is None:
+        return h.get("wait_shore", "")
+    if chk_reply_shore(seq, final, sc)[0] != 1:
+        return h.get("reply", "")
+    if e.get("branch") == "B2" and final.get("ch") != 16:
+        return h.get("return16", "")
+    return h.get("done", "")
+
+
+HINTERS = {"S03": _hint_s03, "S07": _hint_s07, "S05": _hint_s05}
 
 
 def next_hint(scenario, events):
@@ -209,4 +419,873 @@ def next_hint(scenario, events):
     seq = _seq(events)
     final = _final_state(events, scenario)
     fn = HINTERS.get(scenario.get("scenario_id"), _hint_s03)
+    if getattr(fn, "needs_sc", False):
+        return fn(scenario.get("hints", {}), seq, final, scenario)
     return fn(scenario.get("hints", {}), seq, final)
+
+
+# ---- варианты сценария (наборы данных × ветви), сейчас используются в S05
+
+def pick_variant(scenario):
+    """Случайный вариант «набор-ветвь», например "D2-B1". Для карточек без вариантов — None."""
+    ds, br = scenario.get("datasets"), scenario.get("branches")
+    if not ds or not br:
+        return None
+    return random.choice(sorted(ds)) + "-" + random.choice(sorted(br))
+
+
+def variant_list(scenario):
+    """Список вариантов для выбора в «Обучении»: [{"id": "D1-B1", "label": "..."}]. Без вариантов — []."""
+    ds, br = scenario.get("datasets") or {}, scenario.get("branches") or {}
+    return [{"id": f"{d}-{b}", "label": f"Набор {d[1:]} · {ds[d]['label']} · {br[b]['label']}"}
+            for d in sorted(ds) for b in sorted(br)]
+
+
+def choose_variant(scenario, wanted=None):
+    """Вариант, выбранный курсантом (если он существует), иначе случайный (экзамен, ТЗ SC07)."""
+    if wanted and wanted in {v["id"] for v in variant_list(scenario)}:
+        return wanted
+    return pick_variant(scenario)
+
+
+def apply_variant(scenario, variant):
+    """Собирает обычную карточку (condition, parameters, rubric ...) из выбранного варианта.
+    Карточки без вариантов (S03, S07) возвращаются без изменений."""
+    if not scenario or not scenario.get("datasets") or not scenario.get("branches"):
+        return scenario
+    sc = copy.deepcopy(scenario)
+    d_id, _, b_id = (variant or "").partition("-")
+    if d_id not in sc["datasets"] or b_id not in sc["branches"]:
+        d_id, b_id = sorted(sc["datasets"])[0], sorted(sc["branches"])[0]
+    d, b = sc["datasets"][d_id], sc["branches"][b_id]
+    if sc.get("variant_style") == "dialog":  # S03, S07: сборка по общим правилам (блок в конце файла)
+        return _apply_dialog(sc, d_id, d, b_id, b)
+    if sc.get("variant_style") == "call":  # S01: вызов береговой станции (блок в конце файла)
+        return _apply_call(sc, d_id, d, b_id, b)
+    if sc.get("variant_style") == "safety":  # S06: сообщение безопасности SECURITE (блок в конце файла)
+        return _apply_safety(sc, d_id, d, b_id, b)
+    if sc.get("variant_style") == "gnss":  # S08: потеря или устаревание GNSS (блок в конце файла)
+        return _apply_gnss(sc, d_id, d, b_id, b)
+    if "dsc_state" not in b:  # карточка нового вида, а этот scoring.py её не знает
+        raise ValueError(f"Карточка {sc.get('scenario_id')} требует обновлённого scoring.py (variant_style {sc.get('variant_style')!r})")
+
+    def sub(text):
+        return text.replace("{wch}", str(d["work_channel"])).replace("{coast}", d.get("coast_station", ""))
+
+    sc["variant"] = f"{d_id}-{b_id}"
+    sc["parameters"] = dict(d["parameters"], dsc_state=b["dsc_state"])
+    sc["condition"] = (d["condition"] + " " + b.get("condition_tail", "")).strip()
+    sc["initial_state"] = dict(b["initial_state"])
+    sc["hints"] = {k: sub(v) for k, v in b["hints"].items()}
+    sc["rubric"] = b["rubric"]
+    sc["critical_rules"] = b.get("critical_rules", [])
+    sc["expect"] = {
+        "branch": b_id, "address": d["address"], "work_channel": d["work_channel"],
+        "allowed_channels": d["allowed_channels"], "shore_query": sub(d.get("shore_query", "")),
+        "shore_query_ru": d.get("shore_query_ru", ""), "coast_station": d.get("coast_station", ""),
+    }
+    sc["status_note"] = f"Вариант {d_id}-{b_id}: {d['label']}, {b['label']}. " + sc.get("status_note", "")
+    return sc
+
+
+def next_incoming(scenario, events):
+    """Ответ береговой станции (собеседник, SIM02): уточняющий запрос после сообщения курсанта
+    на канале, который берег слушает. Работает во всех режимах. Возвращает {"ch", "text"} или None."""
+    e = scenario.get("expect")
+    if e and e.get("style") == "call":  # S01: реплики берега с учётом занятости канала (блок в конце файла)
+        return _next_call(scenario, _seq(events))
+    if e and e.get("style") == "safety":  # S06 (блок в конце файла)
+        return _next_safety(scenario, _seq(events))
+    if e and e.get("style") == "gnss":  # S08 (блок в конце файла)
+        return _next_gnss(scenario, _seq(events))
+    if e and e.get("dialog"):  # S03, S07: реплики берега по шагам (блок в конце файла)
+        return _next_dialog(e, _seq(events))
+    if not e or not e.get("shore_query"):
+        return None
+    seq = _seq(events)
+    if _first(seq, "shore_query") is not None:
+        return None
+    if e.get("branch") == "B1":
+        i, d = _urg(seq)
+        if i is None:
+            return None
+        listen, start = {d.get("wch")}, i
+    else:
+        a = _announce16(seq)
+        if a is None:
+            return None
+        listen, start = set(e.get("allowed_channels", [])), a
+    for j, (c, d) in enumerate(seq):
+        if j > start and c == "ptt_off" and d.get("ch") in listen:
+            return {"ch": d.get("ch"), "from": e.get("coast_station", ""),
+                    "text": e["shore_query"], "ru": e.get("shore_query_ru", "")}
+    return None
+
+
+# ---- варианты S03 и S07 (наборы данных D1–D3 × ветви): карточка с "variant_style": "dialog"
+# Набор данных даёт судно, положение, время, условие и тексты береговой станции.
+# Ветвь даёт начальное состояние станции, подсказки, рубрику, критические правила
+# и сценарий реплик берега ("dialog"): когда берег отвечает и какой текст из набора берёт.
+
+def _fill(text, d):
+    """Подстановка данных набора в текст подсказки или реплики берега."""
+    p = d.get("parameters", {})
+    for k, v in (("{ship}", p.get("ship_name", "")), ("{coast}", d.get("coast_station", ""))):
+        text = text.replace(k, str(v))
+    return text
+
+
+def _apply_dialog(sc, d_id, d, b_id, b):
+    sc["variant"] = f"{d_id}-{b_id}"
+    sc["parameters"] = dict(d["parameters"], **b.get("parameters_extra", {}))
+    sc["condition"] = (d["condition"] + " " + b.get("condition_tail", "")).strip()
+    sc["initial_state"] = dict(b["initial_state"])
+    sc["hints"] = {k: _fill(v, d) for k, v in b["hints"].items()}
+    sc["rubric"] = b["rubric"]
+    sc["critical_rules"] = b.get("critical_rules", [])
+    sc["expect"] = {
+        "branch": b_id, "anchor": b["anchor"], "coast_station": d.get("coast_station", ""),
+        "gnss_fault": b["initial_state"].get("gnss") == "fault",
+        "dialog": [{"after": st.get("after"), "voice_n": st.get("voice_n", 1), "ch": st.get("ch", 16),
+                    "text": _fill(d["shore"][st["text_key"]], d),
+                    "ru": d["shore"].get(st["text_key"] + "_ru", "")} for st in b.get("dialog", [])],
+    }
+    sc["status_note"] = f"Вариант {d_id}-{b_id}: {d['label']}, {b['label']}. " + sc.get("status_note", "")
+    return sc
+
+
+def _next_dialog(e, seq):
+    """Следующая реплика берега. Шаг k срабатывает, когда уже прозвучали k реплик и после события
+    "after" (и после предыдущей реплики) курсант закончил voice_n передач на канале шага.
+    voice_n = 0: берег вызывает сразу (S07, ветвь 2). Реплика не повторяется."""
+    if not seq:
+        return None
+    fired = [i for i, (c, _d) in enumerate(seq) if c == "shore_query"]
+    steps = e["dialog"]
+    if len(fired) >= len(steps):
+        return None
+    st = steps[len(fired)]
+    start = fired[-1] if fired else -1
+    if st.get("after"):
+        a = _first(seq, st["after"])
+        if a is None:
+            return None
+        start = max(start, a)
+    if st["voice_n"] > 0:
+        offs = [j for j, (c, d) in enumerate(seq) if j > start and c == "ptt_off" and d.get("ch") == st["ch"]]
+        if len(offs) < st["voice_n"]:
+            return None
+    return {"ch": st["ch"], "from": e.get("coast_station", ""), "text": st["text"], "ru": st.get("ru", "")}
+
+
+@_needs_sc
+def _hint_dialog(h, seq, final, sc):
+    """Подсказки S03 и S07 с вариантами. anchor: distress_sent (S03) или distress_cancel (S07)."""
+    e = _exp(sc)
+    if final.get("on") == 0:
+        return h.get("power", "")
+    a = _first(seq, e["anchor"])
+    p = _ptt16(seq)
+    if a is None:
+        if p:
+            return h.get("order", "")
+        if e.get("gnss_fault") and _first(seq, "pos_manual") is None:
+            return h.get("gnss_manual", h.get("start", ""))
+        return h.get("start", "")
+    if not any(j > a for j in p):
+        return h.get("no_voice", "")
+    qs = [i for i, (c, _d) in enumerate(seq) if c == "shore_query" and i > a]
+    waiting = sum(1 for st in e["dialog"] if st.get("after") == e["anchor"])
+    if len(qs) < waiting:
+        if not qs and "no_answer" in h:
+            return h["no_answer"]
+        return h.get("wait_shore", "")
+    if qs and not any(j > qs[-1] for j in p):
+        return h.get("reply", "")
+    if final.get("ch") != 16:
+        return h.get("return16", "")
+    return h.get("done", "")
+
+
+@_needs_sc
+def _hint_s03_any(h, seq, final, sc):
+    return _hint_dialog(h, seq, final, sc) if _exp(sc).get("dialog") else _hint_s03(h, seq, final)
+
+
+@_needs_sc
+def _hint_s07_any(h, seq, final, sc):
+    return _hint_dialog(h, seq, final, sc) if _exp(sc).get("dialog") else _hint_s07(h, seq, final)
+
+
+def chk_repeat_watch_16(seq, final):
+    """S03, ветвь 2 (берег не ответил): MAYDAY на 16 повторён и наблюдение на 16 продолжено."""
+    i = _first(seq, "distress_sent")
+    if i is None or not any(j > i for j in _ptt16(seq)):
+        return 0, "not_reached"
+    repeated = len([j for j in _ptt16(seq) if j > i]) >= 2
+    on16 = final.get("on") == 1 and final.get("ch") == 16
+    if repeated and on16:
+        return 1, "ok"
+    if repeated:
+        return 0.5, "left"
+    return (0.5, "no_repeat") if on16 else (0, "left_no_repeat")
+
+
+def crit_mayday_not_16(seq, final):
+    """После DSC distress голос был, но ни разу не на канале 16 (сообщение бедствия не дошло)."""
+    i = _first(seq, "distress_sent")
+    if i is None:
+        return False
+    chs = [ch for _j, ch in _voices(seq, i)]
+    return bool(chs) and 16 not in chs
+
+
+CHECKS.update({"repeat_watch_16": chk_repeat_watch_16})
+CRITICAL_CHECKS.update({"mayday_not_on_16": crit_mayday_not_16})
+HINTERS.update({"S03": _hint_s03_any, "S07": _hint_s07_any})
+
+
+# ---- S01: обычный вызов береговой станции (карточка с "variant_style": "call")
+# Набор данных: судно, позывной, береговая станция, рабочий канал, тексты берега (shore).
+# Ветвь: начальное состояние (сканирование включено, занятость канала 16 busy16_s секунд),
+# подсказки, рубрика и шаги берега "dialog": [{"ch": 16 | "work", "text_key": ...}].
+# Берег отвечает на передачу на канале шага, если она не наложилась на чужой обмен (ТЗ VHF09).
+# Время событий: сервер добавляет в data поле "_ts" (main.attempt_events); без него берётся st.busy из браузера.
+from datetime import datetime as _dt
+
+
+def _apply_call(sc, d_id, d, b_id, b):
+    sc = _apply_dialog(sc, d_id, d, b_id, b)
+    w = d["work_channel"]
+
+    def f(text):
+        return (text.replace("{wch}", str(w)).replace("{callsign}", d.get("callsign", ""))
+                .replace("{callsign_ph}", d.get("callsign_phonetic", "")))
+
+    sc["hints"] = {k: f(v) for k, v in sc["hints"].items()}
+    e = sc["expect"]
+    e.update(style="call", work_channel=w, busy_s=b["initial_state"].get("busy16_s", 0))
+    for st, raw in zip(e["dialog"], b["dialog"]):
+        st["key"] = raw["text_key"]
+        st["ch"] = w if raw.get("ch") == "work" else raw.get("ch", 16)
+        st["text"] = f(st["text"])
+    return sc
+
+
+def _ts(d):
+    try:
+        return _dt.fromisoformat(d["_ts"]).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _busy_start(seq):
+    """Индекс события, с которого канал 16 занят чужим обменом (браузер шлёт busy on:1)."""
+    for i, (c, d) in enumerate(seq):
+        if c == "busy" and d.get("on") == 1:
+            return i
+    return None
+
+
+def _tx_list(seq, sc):
+    """Голосовые передачи: [{"on", "off", "ch", "busy"}]. busy — передача поверх занятого канала 16."""
+    b = _busy_start(seq)
+    t0 = _ts(seq[b][1]) if b is not None else None
+    secs = _exp(sc).get("busy_s", 0)
+
+    def busy(i, d):
+        if b is None or i < b or d.get("ch") != 16:
+            return False
+        t = _ts(d)
+        if t0 is not None and t is not None:
+            return t - t0 < secs - 1  # 1 с допуска: время сервера с точностью до секунды
+        return bool((d.get("st") or {}).get("busy"))
+
+    out, cur = [], None
+    for i, (c, d) in enumerate(seq):
+        if c == "ptt_on":
+            cur = {"on": i, "ch": d.get("ch"), "busy": busy(i, d)}
+        elif c == "ptt_off" and cur:
+            cur["off"] = i
+            out.append(cur)
+            cur = None
+    if cur:  # передача не закончена к концу попытки
+        cur["off"] = len(seq)
+        out.append(cur)
+    return out
+
+
+def _call_queries(seq, sc):
+    """{ключ реплики берега: индекс события shore_query} для прозвучавших реплик."""
+    fired = [i for i, (c, _d) in enumerate(seq) if c == "shore_query"]
+    steps = _exp(sc).get("dialog", [])
+    return {st["key"]: fired[k] for k, st in enumerate(steps) if k < len(fired)}
+
+
+def _next_call(sc, seq):
+    e = _exp(sc)
+    fired = [i for i, (c, _d) in enumerate(seq) if c == "shore_query"]
+    steps = e["dialog"]
+    if len(fired) >= len(steps):
+        return None
+    st = steps[len(fired)]
+    start = fired[-1] if fired else -1
+    for t in _tx_list(seq, sc):
+        if t["off"] > start and t["off"] < len(seq) and t["ch"] == st["ch"] and not t["busy"]:
+            return {"ch": st["ch"], "from": e.get("coast_station", ""), "text": st["text"], "ru": st.get("ru", "")}
+    return None
+
+
+@_needs_sc
+def chk_s01_scan_off(seq, final, sc):
+    i = next((i for i, (c, _d) in enumerate(seq) if c == "ptt_on"), None)
+    if i is None:
+        return 0, "none"
+    return (0, "scan_on") if (seq[i][1].get("st") or {}).get("scan") else (1, "ok")
+
+
+def chk_s01_ship_data(seq, final):
+    v = _first(seq, "ship_data")
+    if v is None:
+        return 0, "none"
+    p = _first(seq, "ptt_on")
+    return (1, "ok") if p is None or v < p else (0.5, "late")
+
+
+@_needs_sc
+def chk_s01_call_16(seq, final, sc):
+    tx = _tx_list(seq, sc)
+    if not tx:
+        return 0, "none"
+    if tx[0]["ch"] == 16:
+        return 1, "ok"
+    return (0.5, "corrected") if any(t["ch"] == 16 for t in tx) else (0, "wrong_channel")
+
+
+@_needs_sc
+def chk_s01_dw(seq, final, sc):
+    w = _exp(sc)["work_channel"]
+    q = _call_queries(seq, sc).get("assign")
+    if q is None:
+        return 0, "not_reached"
+    on_w = [t for t in _tx_list(seq, sc) if t["on"] > q and t["ch"] == w]
+    if not on_w:
+        return 0, "not_reached"
+    dw = [bool((seq[t["on"]][1].get("st") or {}).get("dw")) for t in on_w]
+    if dw[0]:
+        return 1, "ok"
+    return (0.5, "late") if any(dw) else (0, "off")
+
+
+@_needs_sc
+def chk_s01_busy(seq, final, sc):
+    if _busy_start(seq) is None:
+        return 0, "not_reached"
+    tx16 = [t for t in _tx_list(seq, sc) if t["ch"] == 16]
+    if any(t["busy"] for t in tx16):
+        return 0, "overlap"
+    return (1, "ok") if tx16 else (0, "none")
+
+
+@_needs_sc
+def chk_s01_ack_channel(seq, final, sc):
+    w = _exp(sc)["work_channel"]
+    q = _call_queries(seq, sc).get("assign")
+    if q is None:
+        return 0, "not_reached"
+    after = [t for t in _tx_list(seq, sc) if t["on"] > q]
+    first_w = next((t["on"] for t in after if t["ch"] == w), None)
+    if any(t["ch"] == 16 and not t["busy"] and (first_w is None or t["on"] < first_w) for t in after):
+        return 1, "ok"
+    return (0, "no_ack") if first_w is not None else (0, "none")
+
+
+@_needs_sc
+def chk_s01_clarify(seq, final, sc):
+    qs = _call_queries(seq, sc)
+    q = qs.get("say_again")
+    if q is None:
+        return 0, "not_reached"
+    if "assign" in qs:  # берег назначил канал только после ответа на 16
+        return 1, "ok"
+    after = [t for t in _tx_list(seq, sc) if t["on"] > q]
+    return (0, "wrong_channel") if after else (0, "none")
+
+
+@_needs_sc
+def chk_s01_work_msg(seq, final, sc):
+    w = _exp(sc)["work_channel"]
+    q = _call_queries(seq, sc).get("assign")
+    if q is None:
+        return 0, "not_reached"
+    after = [t for t in _tx_list(seq, sc) if t["on"] > q]
+    other = [t for t in after if t["ch"] != 16]
+    if other:
+        if other[0]["ch"] == w:
+            return 1, "ok"
+        return (0.5, "corrected") if any(t["ch"] == w for t in other) else (0, "wrong_channel")
+    return (0, "stayed16") if len(after) >= 2 else (0, "none")
+
+
+@_needs_sc
+def chk_s01_complete(seq, final, sc):
+    w = _exp(sc)["work_channel"]
+    q = _call_queries(seq, sc).get("confirm")
+    if q is None:
+        return 0, "not_reached"
+    replied = any(t["on"] > q and t["ch"] == w for t in _tx_list(seq, sc))
+    on16 = final.get("on") == 1 and final.get("ch") == 16
+    if replied and on16:
+        return 1, "ok"
+    if replied:
+        return 0.5, "no_return"
+    return (0.5, "no_final") if on16 else (0, "none")
+
+
+@_needs_sc
+def crit_s01_msg_channel_uncorrected(seq, final, sc):
+    """После назначения рабочего канала голос уходил на другие каналы (не 16), а на назначенном так и не прозвучал."""
+    w = _exp(sc)["work_channel"]
+    q = _call_queries(seq, sc).get("assign")
+    if q is None:
+        return False
+    chs = [t["ch"] for t in _tx_list(seq, sc) if t["on"] > q and t["ch"] != 16]
+    return bool(chs) and w not in chs
+
+
+@_needs_sc
+def _hint_s01(h, seq, final, sc):
+    e = _exp(sc)
+    w = e["work_channel"]
+    if final.get("on") == 0:
+        return h.get("power", "")
+    if _distress_any(seq):
+        return h.get("distress_wrong", "")
+    qs = _call_queries(seq, sc)
+    tx = _tx_list(seq, sc)
+    if not qs:
+        scan0 = 1 if sc.get("initial_state", {}).get("scan") == "on" else 0
+        if final.get("scan", scan0):
+            return h.get("scan", "")
+        if not tx and _first(seq, "ship_data") is None:
+            return h.get("ship_data", "")
+        if final.get("ch") != 16:
+            return h.get("go16", "")
+        b = _busy_start(seq)
+        if b is None:
+            return h.get("listen", "")
+        t0, tl = _ts(seq[b][1]), _ts(seq[-1][1]) if seq else None
+        if t0 is not None and tl is not None and tl - t0 < e.get("busy_s", 0):
+            return h.get("busy", "")
+        if tx and tx[-1]["busy"]:
+            return h.get("overlap", "")
+        return h.get("call", "")
+    if "confirm" in qs:
+        if not any(t["on"] > qs["confirm"] and t["ch"] == w for t in tx):
+            return h.get("final", "")
+        return h.get("return16", "") if final.get("ch") != 16 else h.get("done", "")
+    if "assign" in qs:
+        q = qs["assign"]
+        if final.get("ch") == w:
+            if not final.get("dw"):
+                return h.get("dw", "")
+            return h.get("wait_confirm", "") if any(t["on"] > q and t["ch"] == w for t in tx) else h.get("message", "")
+        if final.get("ch") == 16:
+            acked = any(t["on"] > q and t["ch"] == 16 for t in tx)
+            return h.get("switch", "") if acked else h.get("ack", "")
+        return h.get("wrong_work", "")
+    # прозвучал только запрос уточнения (ветвь 2)
+    q = qs["say_again"]
+    return h.get("clarify_ch", "") if any(t["on"] > q for t in tx) else h.get("clarify", "")
+
+
+CHECKS.update({
+    "s01_scan_off": chk_s01_scan_off,
+    "s01_ship_data": chk_s01_ship_data,
+    "s01_call_16": chk_s01_call_16,
+    "s01_dw": chk_s01_dw,
+    "s01_busy": chk_s01_busy,
+    "s01_ack_channel": chk_s01_ack_channel,
+    "s01_clarify": chk_s01_clarify,
+    "s01_work_msg": chk_s01_work_msg,
+    "s01_complete": chk_s01_complete,
+})
+CRITICAL_CHECKS.update({"s01_msg_channel_uncorrected": crit_s01_msg_channel_uncorrected})
+HINTERS.update({"S01": _hint_s01})
+
+
+
+# ---- S06: сообщение безопасности SECURITE (карточка с "variant_style": "safety"), версия 13.2
+# Набор данных: судно, место и время опасности, рабочий канал, адресат (все суда), вопрос берега.
+# Ветвь 1: рабочий канал доступен — объявление DSC SAFETY на 70 и/или голосом на 16, сообщение на рабочем канале.
+# Ветвь 2: станция работает только на 16 и 70 ("ch_lock") — исключение PROC05, сообщение на 16.
+# События браузера: safety_sent {addr, wch}, urgency_sent (не та категория), channel_blocked {ch}.
+
+def _apply_safety(sc, d_id, d, b_id, b):
+    def sub(text):
+        return (text.replace("{wch}", str(d["work_channel"])).replace("{coast}", d.get("coast_station", ""))
+                .replace("{ship}", d["parameters"].get("ship_name", "")))
+
+    sc["variant"] = f"{d_id}-{b_id}"
+    sc["parameters"] = dict(d["parameters"], **b.get("parameters_extra", {}))
+    sc["condition"] = (d["condition"] + " " + b.get("condition_tail", "")).strip()
+    sc["initial_state"] = dict(b["initial_state"])
+    sc["hints"] = {k: sub(v) for k, v in b["hints"].items()}
+    sc["rubric"] = b["rubric"]
+    sc["critical_rules"] = b.get("critical_rules", [])
+    sc["expect"] = {
+        "style": "safety", "branch": b_id, "address": d["address"], "work_channel": d["work_channel"],
+        "allowed_channels": d["allowed_channels"], "ch_lock": b["initial_state"].get("ch_lock"),
+        "shore_query": sub(d.get("shore_query", "")), "shore_query_ru": d.get("shore_query_ru", ""),
+        "coast_station": d.get("coast_station", ""),
+    }
+    sc["status_note"] = f"Вариант {d_id}-{b_id}: {d['label']}, {b['label']}. " + sc.get("status_note", "")
+    return sc
+
+
+def _saf(seq):
+    i = _first(seq, "safety_sent")
+    return (i, seq[i][1]) if i is not None else (None, {})
+
+
+def _s06_ann(seq):
+    """Объявление: первый DSC SAFETY или первая голосовая передача на 16. (индекс, объявленный канал или None)."""
+    i, d = _saf(seq)
+    v16 = next((j for j, ch in _voices(seq) if ch == 16), None)
+    cands = [x for x in (i, v16) if x is not None]
+    if not cands:
+        return None, None
+    return min(cands), (d.get("wch") if i is not None else None)
+
+
+def _s06_target(seq, sc):
+    """Каналы, где ждут сообщение: объявленный в DSC, а при голосовом объявлении — разрешённые условием."""
+    _a, w = _s06_ann(seq)
+    return {w} if w is not None else set(_exp(sc).get("allowed_channels", []))
+
+
+@_needs_sc
+def chk_s06_wch(seq, final, sc):
+    allowed = set(_exp(sc).get("allowed_channels", []))
+    i, d = _saf(seq)
+    if i is not None:
+        return (1, "ok") if d.get("wch") in allowed else (0, "wrong")
+    chs = [ch for _j, ch in _voices(seq) if ch != 16]
+    if any(ch in allowed for ch in chs):
+        return 1, "ok"
+    return (0, "wrong") if chs else (0, "none")
+
+
+@_needs_sc
+def chk_s06_addr(seq, final, sc):
+    i, d = _saf(seq)
+    lock = _exp(sc).get("ch_lock")
+    if i is not None:
+        if d.get("addr") != "all":
+            return 0, "coast"
+        if lock and d.get("wch") not in lock:
+            return 0.5, "wch"
+        return 1, "ok"
+    if _first(seq, "urgency_sent") is not None:
+        return 0, "wrong_cat"
+    return (1, "ok") if any(ch == 16 for _j, ch in _voices(seq)) else (0, "none")
+
+
+def chk_s06_announce(seq, final):
+    a, _w = _s06_ann(seq)
+    work = [j for j, ch in _voices(seq) if ch != 16]
+    if work and (a is None or a > work[0]):
+        return 0, "no_announce"
+    return (1, "ok") if a is not None else (0, "none")
+
+
+@_needs_sc
+def chk_s06_msg_work(seq, final, sc):
+    a, _w = _s06_ann(seq)
+    if a is None:
+        return 0, "none"
+    target = _s06_target(seq, sc)
+    after = [(j, ch) for j, ch in _voices(seq, a - 1)]
+    other = [ch for _j, ch in after if ch != 16]
+    if not other:
+        return (0, "stayed16") if any(ch == 16 for _j, ch in after) else (0, "none")
+    if other[0] in target:
+        return 1, "ok"
+    return (0.5, "corrected") if any(ch in target for ch in other) else (0, "wrong_channel")
+
+
+@_needs_sc
+def chk_s06_reply(seq, final, sc):
+    q = _first(seq, "shore_query")
+    if q is None:
+        return 0, "no_query"
+    after = _voices(seq, q)
+    if any(ch == seq[q][1].get("ch") for _j, ch in after):
+        return 1, "ok"
+    return (0, "wrong_channel") if after else (0, "none")
+
+
+def chk_s06_exception16(seq, final):
+    if not any(ch == 16 for _j, ch in _voices(seq)):
+        return 0, "none"
+    return (0.5, "tried") if _first(seq, "channel_blocked") is not None else (1, "ok")
+
+
+@_needs_sc
+def crit_s06_msg_channel_uncorrected(seq, final, sc):
+    a, _w = _s06_ann(seq)
+    if a is None:
+        return False
+    other = [ch for _j, ch in _voices(seq, a - 1) if ch != 16]
+    return bool(other) and not any(ch in _s06_target(seq, sc) for ch in other)
+
+
+def _next_safety(sc, seq):
+    e = _exp(sc)
+    if _first(seq, "shore_query") is not None:
+        return None
+    if e.get("ch_lock"):
+        listen, start = {16}, -1
+    else:
+        a, _w = _s06_ann(seq)
+        if a is None:
+            return None
+        listen, start = _s06_target(seq, sc), a
+    for j, (c, d) in enumerate(seq):
+        if j > start and c == "ptt_off" and d.get("ch") in listen:
+            return {"ch": d.get("ch"), "from": e.get("coast_station", ""), "text": e["shore_query"], "ru": e.get("shore_query_ru", "")}
+    return None
+
+
+@_needs_sc
+def _hint_s06(h, seq, final, sc):
+    e = _exp(sc)
+    if final.get("on") == 0:
+        return h.get("power", "")
+    if _distress_any(seq):
+        return h.get("distress_wrong", "")
+    q = _first(seq, "shore_query")
+    if e.get("ch_lock"):
+        if not any(ch == 16 for _j, ch in _voices(seq)):
+            return h.get("blocked", "") if seq and seq[-1][0] == "channel_blocked" else h.get("start", "")
+    else:
+        a, _w = _s06_ann(seq)
+        if a is None:
+            return h.get("start", "")
+        target = _s06_target(seq, sc)
+        if not any(ch in target for _j, ch in _voices(seq, a - 1)):
+            return h.get("no_msg", "") if final.get("ch") in target else h.get("switch", "")
+    if q is None:
+        return h.get("wait_shore", "")
+    if chk_s06_reply(seq, final, sc)[0] != 1:
+        return h.get("reply", "")
+    if final.get("ch") != 16:
+        return h.get("return16", h.get("done", ""))
+    return h.get("done", "")
+
+
+CHECKS.update({
+    "s06_wch": chk_s06_wch, "s06_addr": chk_s06_addr, "s06_announce": chk_s06_announce,
+    "s06_msg_work": chk_s06_msg_work, "s06_reply": chk_s06_reply, "s06_exception16": chk_s06_exception16,
+})
+CRITICAL_CHECKS.update({"s06_msg_channel_uncorrected": crit_s06_msg_channel_uncorrected})
+HINTERS.update({"S06": _hint_s06})
+
+
+# ---- S08: потеря или устаревание GNSS (карточка с "variant_style": "gnss"), версия 13.2
+# Набор данных: судно, вид отказа GNSS ("lost" — нет данных, "stale" — на экране старое положение),
+# достоверное место и время по данным штурмана, береговая станция и канал докладов (условие порта).
+# Ветвь 1: берег отвечает на первый доклад и уточняет источник и время.
+# Ветвь 2: берег не отвечает на первый доклад; повтор засчитывается после паузы repeat_wait_s
+# (проектная настройка, ОТ СЕБЯ, источник по NOR04 не подтверждён). Время — по серверу (_ts).
+# Ручной ввод: событие pos_manual {lat, lon (минуты со знаком: N/E +, S/W −), utc "ЧЧММ"}.
+import re as _re
+
+POS_TOL_MIN = 0.1  # допуск ввода, минуты дуги
+
+
+def _pos_minutes(text):
+    m = _re.findall(r"(\d+)°(\d+)[,.](\d)′?\s*([NSEW])", text or "")
+    if len(m) < 2:
+        return None, None
+    out = []
+    for dg, mm, f, hh in m[:2]:
+        v = int(dg) * 60 + float(f"{mm}.{f}")
+        out.append(-v if hh in "SW" else v)
+    return out[0], out[1]
+
+
+def _apply_gnss(sc, d_id, d, b_id, b):
+    b = dict(b, initial_state=dict(b["initial_state"], gnss="fault" if d.get("gnss") == "lost" else "stale"))
+    sc = _apply_dialog(sc, d_id, d, b_id, b)
+    w = d["work_channel"]
+    sc["hints"] = {k: v.replace("{wch}", str(w)) for k, v in sc["hints"].items()}
+    e = sc["expect"]
+    lat, lon = _pos_minutes(d["parameters"].get("position_text", ""))
+    e.update(style="gnss", work_channel=w, fix_lat=lat, fix_lon=lon,
+             fix_time=d["parameters"].get("fix_time", "").replace(":", ""), gnss_mode=d.get("gnss"),
+             repeat_wait_s=b.get("repeat_wait_s", 0), stale_display=d["parameters"].get("stale_display"))
+    for st in e["dialog"]:
+        st["ch"] = w if st.get("ch") == "work" else st.get("ch", 16)
+    return sc
+
+
+def _pm_last(seq):
+    for c, d in reversed(seq):
+        if c == "pos_manual" and "lat" in d:
+            return d
+    return None
+
+
+@_needs_sc
+def chk_s08_pos_entry(seq, final, sc):
+    e, d = _exp(sc), _pm_last(seq)
+    if d is None:
+        return 0, "none"
+    try:
+        lat, lon = float(d.get("lat")), float(d.get("lon"))
+    except (TypeError, ValueError):
+        return 0, "wrong"
+    ok_lat = abs(lat - e["fix_lat"]) <= POS_TOL_MIN + 1e-9
+    ok_lon = abs(lon - e["fix_lon"]) <= POS_TOL_MIN + 1e-9
+    if ok_lat and ok_lon:
+        return 1, "ok"
+    hemi = (not ok_lat and abs(abs(lat) - abs(e["fix_lat"])) <= POS_TOL_MIN + 1e-9) or \
+           (not ok_lon and abs(abs(lon) - abs(e["fix_lon"])) <= POS_TOL_MIN + 1e-9)
+    if hemi:
+        return 0, "hemi"
+    return (0.5, "one") if ok_lat or ok_lon else (0, "wrong")
+
+
+@_needs_sc
+def chk_s08_utc_entry(seq, final, sc):
+    d = _pm_last(seq)
+    if d is None or not d.get("utc"):
+        return 0, "none"
+    return (1, "ok") if str(d.get("utc")).replace(":", "") == _exp(sc)["fix_time"] else (0, "wrong")
+
+
+def chk_s08_warn_first(seq, final):
+    m = next((i for i, (c, d) in enumerate(seq) if c == "pos_manual" and "lat" in d), None)
+    if m is None:
+        return 0, "none"
+    v = _voices(seq)
+    return (1, "ok") if not v or m < v[0][0] else (0.5, "late")
+
+
+@_needs_sc
+def chk_s08_report_channel(seq, final, sc):
+    w = _exp(sc)["work_channel"]
+    v = _voices(seq)
+    if not v:
+        return 0, "none"
+    if v[0][1] == w:
+        return 1, "ok"
+    return (0.5, "corrected") if any(ch == w for _j, ch in v) else (0, "wrong_channel")
+
+
+@_needs_sc
+def chk_s08_reply(seq, final, sc):
+    return chk_s06_reply(seq, final, sc)
+
+
+def chk_s08_watch_end(seq, final):
+    q = _first(seq, "shore_query")
+    if q is None or not _voices(seq, q):
+        return 0, "not_reached"
+    return (1, "ok") if final.get("on") == 1 and final.get("ch") == 16 else (0, "left")
+
+
+def _s08_tx(seq, w):
+    """Передачи на канале докладов: [(индекс ptt_on, индекс ptt_off или None)]."""
+    out, cur = [], None
+    for i, (c, d) in enumerate(seq):
+        if c == "ptt_on":
+            cur = i if d.get("ch") == w else None
+        elif c == "ptt_off" and cur is not None:
+            out.append((cur, i))
+            cur = None
+    if cur is not None:
+        out.append((cur, None))
+    return out
+
+
+def _s08_gap_ok(seq, prev_off, on, wait):
+    """Пауза между концом прошлой передачи и началом повтора не меньше wait секунд (по времени сервера)."""
+    if not wait:
+        return True
+    t1, t2 = _ts(seq[prev_off][1]), _ts(seq[on][1])
+    if t1 is None or t2 is None:
+        return True  # нет времени сервера (тест без сервера): паузу не проверить
+    return t2 - t1 >= wait - 1  # 1 с допуска: время сервера с точностью до секунды
+
+
+@_needs_sc
+def chk_s08_repeat(seq, final, sc):
+    e = _exp(sc)
+    q = _first(seq, "shore_query")
+    tx = [t for t in _s08_tx(seq, e["work_channel"]) if q is None or t[0] < q]  # повторы до ответа берега
+    if not tx:
+        return 0, "not_reached"
+    early = any(k > 0 and tx[k - 1][1] is not None and not _s08_gap_ok(seq, tx[k - 1][1], tx[k][0], e.get("repeat_wait_s", 0))
+                for k in range(len(tx)))
+    if q is not None:
+        return (0.5, "too_soon") if early else (1, "ok")
+    return (0.5, "too_soon") if len(tx) >= 2 else (0, "no_repeat")
+
+
+@_needs_sc
+def crit_s08_channel_uncorrected(seq, final, sc):
+    v = _voices(seq)
+    return bool(v) and not any(ch == _exp(sc)["work_channel"] for _j, ch in v)
+
+
+def _next_gnss(sc, seq):
+    e = _exp(sc)
+    if _first(seq, "shore_query") is not None:
+        return None
+    st = (e.get("dialog") or [{}])[0]
+    w = e["work_channel"]
+    tx = [t for t in _s08_tx(seq, w) if t[1] is not None]
+    need = st.get("voice_n", 1)
+    if need <= 1:
+        ok = tx[:1]
+    else:  # ветвь 2: первый доклад «не принят»; отвечаем на повтор, сделанный после паузы
+        ok = [tx[k] for k in range(1, len(tx)) if _s08_gap_ok(seq, tx[k - 1][1], tx[k][0], e.get("repeat_wait_s", 0))][:1]
+    if not ok:
+        return None
+    return {"ch": w, "from": e.get("coast_station", ""), "text": st.get("text", ""), "ru": st.get("ru", "")}
+
+
+@_needs_sc
+def _hint_s08(h, seq, final, sc):
+    e = _exp(sc)
+    w = e["work_channel"]
+    if final.get("on") == 0:
+        return h.get("power", "")
+    if _distress_any(seq):
+        return h.get("distress_wrong", "")
+    if _pm_last(seq) is None:
+        return h.get("warn", "")
+    tx = _s08_tx(seq, w)
+    q = _first(seq, "shore_query")
+    if not tx:
+        return h.get("report", "") if final.get("ch") == w else h.get("go_ch", "")
+    if q is None:
+        if e.get("branch") == "B2" and tx[-1][1] is not None:
+            return h.get("too_soon", "") if chk_s08_repeat(seq, final, sc)[1] == "too_soon" else h.get("no_answer", "")
+        return h.get("wait_shore", "")
+    if chk_s08_reply(seq, final, sc)[0] != 1:
+        return h.get("reply", "")
+    if final.get("ch") != 16:
+        return h.get("return16", "")
+    return h.get("done", "")
+
+
+CHECKS.update({
+    "s08_pos_entry": chk_s08_pos_entry, "s08_utc_entry": chk_s08_utc_entry, "s08_warn_first": chk_s08_warn_first,
+    "s08_report_channel": chk_s08_report_channel, "s08_reply": chk_s08_reply, "s08_watch_end": chk_s08_watch_end,
+    "s08_repeat": chk_s08_repeat,
+})
+CRITICAL_CHECKS.update({"s08_channel_uncorrected": crit_s08_channel_uncorrected})
+HINTERS.update({"S08": _hint_s08})
