@@ -5,7 +5,7 @@ const mark=id=>{if(!done[id]){done[id]=1;$('r-'+id).classList.add('done')}};mark
 const CH={6:'SAR, связь с судами/ЛА',13:'Безопасность, мостик–мостик',16:'Бедствие, срочность, вызов',70:'Только DSC · голос запрещён',12:'Порт (оп. службы)',9:'Вызов/рабочий',14:'Порт (оп. службы)',67:'Рабочий (безопасность)',72:'Межсудовой'};
 const S={on:0,ch:16,hi:1,gnss:1,tx:0,dw:0,scan:0,menu:null,cur:0,leaf:null,dist:0,flap:0,mode:'Обучение',seq:0,calls:[],pos:'43°14.5′N 076°57.0′E',basePos:'43°14.5′N 076°57.0′E',busy:0};
 const MENU=[
-['Вызов DSC',[['Индивидуальный','dsc','Адресат MMSI → категория routine → рабочий канал → отправка. DSC02, DSC03, S02.'],['Групповой','dsc','Групповой вызов по групповому MMSI. DSC03.'],['Всем судам','dsc','Категории safety / urgency для всех станций. DSC03, PROC05.'],['Срочность (PAN PAN)','urg','Urgency announcement на 70 с указанием рабочего канала, затем голос. S05.'],['Безопасность (SECURITE)','saf','Safety на 70 всем судам с рабочим каналом, затем голос на рабочем канале. S06, PROC05.'],['Запрос позиции','dsc','Запрос местоположения у другой станции. DSC09.'],['Тест-вызов','test','Проверка без отправки distress. S12, DSC09.']]],
+['Вызов DSC',[['Индивидуальный','ind','Адресат MMSI → категория routine → рабочий канал → отправка. DSC02, DSC03, S02.'],['Групповой','dsc','Групповой вызов по групповому MMSI. DSC03.'],['Всем судам','dsc','Категории safety / urgency для всех станций. DSC03, PROC05.'],['Срочность (PAN PAN)','urg','Urgency announcement на 70 с указанием рабочего канала, затем голос. S05.'],['Безопасность (SECURITE)','saf','Safety на 70 всем судам с рабочим каналом, затем голос на рабочем канале. S06, PROC05.'],['Запрос позиции','dsc','Запрос местоположения у другой станции. DSC09.'],['Тест-вызов','test','Проверка без отправки distress. S12, DSC09.']]],
 ['Бедствие',[['Distress: характер + позиция','info','Выбор характера бедствия, позиция и UTC, затем защищённая отправка. DSC04.'],['Undesignated distress','und','Быстрая отправка без заполнения всех полей. DSC04a.'],['Отмена своего distress','cancel','Остановка повторов, self-cancel, затем голосовая отмена. PROC03, S07.']]],
 ['Журналы',[['Принятые вызовы','log','Список принятых DSC и непрочитанные. DSC07.'],['Отправленные вызовы','log','Список отправленных DSC. DSC07.'],['Повтор принятой речи','replay','Последнее принятое голосовое сообщение (проектная функция). VHF12.']]],
 ['Адресная книга',[['Список станций','info','Создание, просмотр, выбор MMSI. DSC07.'],['Новая запись','info','Проверка формата MMSI: MID 436 + 6 цифр. DSC02, DSC11.']]],
@@ -14,7 +14,7 @@ const MENU=[
 ['Экран и звук',[['Яркость и контраст','info','Регулятор DIM на панели.'],['Громкость и SQL','info','Регуляторы VOL и SQL на панели. VHF06.'],['Оповещения','info','Допустимые настройки, обязательные не отключаются. DSC10.']]],
 ['Проверки',[['Самопроверка','test','Безопасная проверка станции. S12.'],['Сведения об аппарате','info','Версия профиля, бренд, сборка. VHF01.']]]];
 const utc=()=>new Date().toISOString().slice(11,19)+' UTC';
-function snap(){return{on:S.on?1:0,ch:S.ch,gnss:S.gnss?1:0,dw:S.dw?1:0,scan:S.scan?1:0,dist:S.dist?1:0,busy:S.busy?1:0}}
+function snap(){return{on:S.on?1:0,hi:S.hi?1:0,ch:S.ch,gnss:S.gnss?1:0,dw:S.dw?1:0,scan:S.scan?1:0,dist:S.dist?1:0,busy:S.busy?1:0}}
 function send(t,code,data){if(!A.attempt)return;const hs=S.hseq=(S.hseq||0)+1;api('/api/attempts/'+A.attempt+'/events',{method:'POST',body:JSON.stringify({text:t,channel:S.ch,client_ts:new Date().toISOString(),code:code||null,data:Object.assign({st:snap()},data||{})})}).then(r=>{if(r&&'hint' in r&&hs===S.hseq)showHint(r.hint);if(r&&r.incoming)rx(r.incoming)}).catch(()=>{})}
 function log(t,code,data){send(t,code,data);S.seq++;const d=document.createElement('div');d.textContent=String(S.seq).padStart(3,'0')+' '+utc().slice(0,8)+' '+t;$('log').prepend(d)}
 function hint(t){$('hint').textContent=S.mode==='Обучение'&&!S.inAtt&&!S.logged?'Подсказка: '+t:''}
@@ -38,7 +38,7 @@ function gn(){if(!S.on)return;if(S.gnssFault){log('GNSS: приёмник неи
 function openMenu(){if(!S.on)return;S.menu={title:'МЕНЮ',list:MENU,root:1,parent:null};S.cur=0;S.leaf=null;draw()}
 function ent(){if(!S.on||!S.menu)return;if(S.urg){urgEnt();return}const it=S.menu.list[S.cur];if(!it)return;log('ENT: '+S.menu.title+' → '+it[0],'ent',{item:it[0],menu:S.menu.title});
 if(typeof it[1]==='object'){S.menu={title:it[0],list:it[1],parent:S.menu};S.cur=0;draw();return}
-const t=it[1];if(t==='urg'){S.urg={row:0,addr:0,wi:0};draw();return}if(t==='saf'){S.urg={row:0,addr:0,wi:0,cat:'safety'};draw();return}S.leaf=it;
+const t=it[1];if(t==='ind'){S.urg={row:0,addr:0,wi:0,ind:1,ci:0,ai:0,wi:UCH.indexOf(72)};draw();return}if(t==='urg'){S.urg={row:0,addr:0,wi:0};draw();return}if(t==='saf'){S.urg={row:0,addr:0,wi:0,cat:'safety'};draw();return}S.leaf=it;
 if(t==='dsc'){S.calls.push(it[0]);log('DSC: '+it[0]+' (макет, без отправки)');mark('DSC07')}
 if(t==='und')sendDist(1);if(t==='cancel')cancelDist();if(t==='pwr')hl();if(t==='dw')toggle('dw','dw','Двойное наблюдение','VHF11');if(t==='scan')toggle('scan','scan','Сканирование','VHF11');
 if(t==='posm'){posForm()}
@@ -222,7 +222,7 @@ function modeUi(){if($('auth-in').hidden)return;
  document.querySelectorAll('.modes button').forEach(b=>b.disabled=!!A.attempt);
  $('rules').closest('.card').hidden=!!A.attempt&&S.mode!=='Обучение'}
 modeUi();
-const vh=document.querySelector('#auth h2');if(vh)vh.textContent='Курсант · версия 12.2';
+const vh=document.querySelector('#auth h2');if(vh)vh.textContent='Кадет · версия 12.2';
 
 
 /* ---- S01 (версия 12): занятость канала 16, судовые данные по ENT, повтор принятой речи ---- */
@@ -391,8 +391,66 @@ const _entBase=ent,_backBase=back;
 ent=function(){if(S.posf){posSave();return}_entBase()};
 back=function(){if(S.posf){posClose();draw();return}_backBase()};
 $('ent').onclick=ent;$('back').onclick=back;
-{const vh3=document.querySelector('#auth h2');if(vh3)vh3.textContent='Курсант · версия 13.2 · речь с оценкой';}
+{const vh3=document.querySelector('#auth h2');if(vh3)vh3.textContent='Кадет · версия 13.2 · речь с оценкой';}
 /* 13.2: во время попытки карточка задания стоит первой в правой колонке, а выбор сценария (он всё равно заблокирован) скрыт:
    условие, координаты и кнопка PTT помещаются на один экран 1366×768 без прокрутки страницы */
 const _renderAuthBase=renderAuth;
 renderAuth=function(hist){_renderAuthBase(hist);document.body.classList.toggle('inatt',!!A.attempt)};
+
+/* ---- версия 14.1: S02 индивидуальный DSC-вызов судна (форма вызова, адресная книга, ответ судна) ---- */
+const IND_CATS=[['routine','ROUTINE (обычный)'],['safety','SAFETY (безопасность)'],['urgency','URGENCY (срочность)']];
+function indBook(){const b=(S.shipInfo&&S.shipInfo.address_book)||[];return b.length?b:[{name:'(адресная книга пуста)',mmsi:''}]}
+const _urgRowsBase=urgRows,_urgHtmlBase=urgHtml,_urgEntBase=urgEnt,_urgSendBase=urgSend;
+urgRows=function(){const u=S.urg;if(!u.ind)return _urgRowsBase();const a=indBook()[u.ai%indBook().length];
+ return['Категория: '+IND_CATS[u.ci][1]+' (ENT — следующая)','Адресат: '+a.name+(a.mmsi?' · MMSI '+a.mmsi:'')+' (ENT — следующий)','Рабочий канал: '+String(UCH[u.wi]).padStart(2,'0')+' (ENT — следующий)','ОТПРАВИТЬ на CH70']};
+urgHtml=function(){const u=S.urg;if(!u.ind)return _urgHtmlBase();
+ return'<div class="bar">DSC · Индивидуальный вызов</div><ul>'+urgRows().map((x,i)=>`<li class="${i===u.row?'sel':''}" data-i="${i}">${esc(x)}</li>`).join('')+'</ul><div class="bar" style="margin-top:6px">▲▼ строка · ENT изменить · BACK выход</div>'};
+urgEnt=function(){const u=S.urg;if(!u.ind)return _urgEntBase();
+ if(u.row===0)u.ci=(u.ci+1)%IND_CATS.length;else if(u.row===1)u.ai=(u.ai+1)%indBook().length;else if(u.row===2)u.wi=(u.wi+1)%UCH.length;else if(u.row===3){indSend();return}draw()};
+function indSend(){const u=S.urg;S.urg=null;S.menu=null;S.leaf=null;const a=indBook()[u.ai%indBook().length],w=UCH[u.wi],cat=IND_CATS[u.ci][0];
+ if(!a.mmsi){draw();return}
+ S.calls.push('Индивидуальный: '+a.name+', '+cat.toUpperCase()+', раб. канал '+w);S.dscAck=null;
+ log('DSC индивидуальный вызов → '+a.name+' (MMSI '+a.mmsi+'), '+cat.toUpperCase()+', раб. канал '+w+' отправлен на CH70','ind_sent',{mmsi:a.mmsi,name:a.name,cat:cat,wch:w});mark('DSC07');draw()}
+/* ответ судна по DSC (key able/unable) приходит как входящее на CH70: показываем на экране и не озвучиваем голосом */
+const _rxBase=rx;
+rx=function(m){if(m&&m.dsc){const s=say;say=function(){};try{_rxBase(m)}finally{say=s}S.dscAck=(m.key==='able'?'ABLE · ':'UNABLE · ')+'канал '+String(m.wch).padStart(2,'0');draw();return}_rxBase(m)};
+const _clearInd=clearExtras;
+clearExtras=function(){S.dscAck=null;_clearInd()};
+const _drawInd=draw;
+draw=function(){_drawInd();if(!S.on||S.menu||!S.dscAck)return;const sim=$('lcd').querySelector('.sim');
+ if(sim)sim.insertAdjacentHTML('beforebegin','<div style="'+L1+'">DSC ACK · '+esc(S.dscAck)+'</div>')};
+
+/* ---- версия 14.2: S12 проверка станции и журнал (самопроверка, тест-вызов, запись в журнал), S10 слабый сигнал (регулировка приёма) ---- */
+MENU.find(m=>m[0]==='Журналы')[1].push(['Запись в журнал','jrn','Журнал радиостанции: какие проверки выполнены, какая станция, результат.']);
+const JRN_KINDS=[['self','САМОПРОВЕРКА'],['test','ТЕСТ-ВЫЗОВ'],['both','САМОПРОВЕРКА + ТЕСТ-ВЫЗОВ']];
+const JRN_RES=[['ok','ИСПРАВНО'],['noans','НЕТ ОТВЕТА'],['fail','НЕИСПРАВНО']];
+const _urgRowsInd=urgRows,_urgHtmlInd=urgHtml,_urgEntInd=urgEnt;
+function stRow(u){const a=indBook()[u.ai%indBook().length];return'Станция: '+a.name+(a.mmsi?' · MMSI '+a.mmsi:'')+' (ENT — следующая)'}
+urgRows=function(){const u=S.urg;
+ if(u.test)return['Вид вызова: ТЕСТ (проверка, без бедствия)',stRow(u),'Канал: CH70 (DSC)','ОТПРАВИТЬ ТЕСТ на CH70'];
+ if(u.jrn)return['Проверки: '+JRN_KINDS[u.ki][1]+' (ENT — следующее)',stRow(u),'Результат: '+JRN_RES[u.ri][1]+' (ENT — следующий)','ЗАПИСАТЬ в журнал'];
+ return _urgRowsInd()};
+urgHtml=function(){const u=S.urg;if(!u.test&&!u.jrn)return _urgHtmlInd();
+ return'<div class="bar">'+(u.test?'DSC · Тест-вызов':'Журнал станции · Запись')+'</div><ul>'+urgRows().map((x,i)=>`<li class="${i===u.row?'sel':''}" data-i="${i}">${esc(x)}</li>`).join('')+'</ul><div class="bar" style="margin-top:6px">▲▼ строка · ENT изменить · BACK выход</div>'};
+urgEnt=function(){const u=S.urg;if(!u.test&&!u.jrn)return _urgEntInd();
+ if(u.row===1)u.ai=(u.ai+1)%indBook().length;
+ else if(u.jrn&&u.row===0)u.ki=(u.ki+1)%JRN_KINDS.length;
+ else if(u.jrn&&u.row===2)u.ri=(u.ri+1)%JRN_RES.length;
+ else if(u.row===3){u.test?testSend():jrnSend();return}
+ draw()};
+function testSend(){const u=S.urg;S.urg=null;S.menu=null;S.leaf=null;const a=indBook()[u.ai%indBook().length];
+ if(!a.mmsi){draw();return}
+ S.calls.push('Тест-вызов: '+a.name);S.dscAck=null;
+ log('DSC тест-вызов → '+a.name+' (MMSI '+a.mmsi+') отправлен на CH70','test_sent',{mmsi:a.mmsi,name:a.name});draw()}
+function jrnSend(){const u=S.urg;S.urg=null;S.menu=null;S.leaf=null;const a=indBook()[u.ai%indBook().length],k=JRN_KINDS[u.ki],r=JRN_RES[u.ri];
+ log('Запись в журнале станции: '+k[1]+' · '+a.name+' · '+r[1],'journal_entry',{kinds:k[0],mmsi:a.mmsi,name:a.name,result:r[0]});
+ S.leaf=['Запись в журнале','info','Записано: '+k[1]+'; станция '+a.name+'; результат '+r[1]+'.'];S.leaf.jx=1;draw()}
+const _entJ=ent;
+ent=function(){if(S.leaf&&S.leaf.jx)return;if(S.on&&S.menu&&!S.urg&&!S.posf&&!S.leaf){const it=S.menu.list[S.cur];
+  if(it&&it[0]==='Самопроверка'){log('Самопроверка станции: дисплей, звук, DSC, GNSS — норма','selftest',{});S.leaf=[it[0],'info','Самопроверка выполнена: дисплей, звук, DSC и GNSS в норме. DISTRESS не отправлялся.'];S.leaf.jx=1;draw();return}
+  if(it&&it[0]==='Тест-вызов'){log('ENT: Вызов DSC → Тест-вызов','ent',{item:it[0]});S.urg={row:0,addr:0,wi:0,ind:1,test:1,ai:0,ci:0};draw();return}
+  if(it&&it[1]==='jrn'){log('ENT: Журналы → Запись в журнал','ent',{item:it[0]});S.urg={row:0,addr:0,wi:0,ind:1,jrn:1,ki:0,ai:0,ri:0};draw();return}}
+ _entJ()};
+$('ent').onclick=ent;
+const _rxT=rx;rx=function(m){_rxT(m);if(m&&m.dsc&&S.shipInfo&&S.shipInfo.test_call){S.dscAck='TEST · подтверждено';draw()}};
+['vol','sql'].forEach(i=>$(i).addEventListener('input',()=>send('Регулировка приёма: '+i.toUpperCase()+' '+$(i).value,'rx_adj',{k:i,v:+$(i).value})));
