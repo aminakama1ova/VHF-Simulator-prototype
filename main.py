@@ -131,7 +131,7 @@ def record_content(con, sid: str) -> Optional[str]:
 
 
 def public_view(sc: dict) -> dict:
-    """Что видит курсант: условие и исходные данные, но не рубрику с ответами."""
+    """Что видит кадет: условие и исходные данные, но не рубрику с ответами."""
     return {k: sc.get(k) for k in ("scenario_id", "title", "condition", "parameters", "initial_state")}
 
 
@@ -277,7 +277,7 @@ def start_attempt(data: NewAttempt, user=Depends(current_user), con=Depends(get_
         "UPDATE attempts SET status='abandoned', finished_at=? WHERE user_id=? AND status='in_progress'",
         (t, user["id"]),
     )
-    # в обучении вариант выбирает курсант, в экзамене — случайный (ТЗ SC07); у S03, S07 вариантов нет (None)
+    # в обучении вариант выбирает кадет, в экзамене — случайный (ТЗ SC07); у S03, S07 вариантов нет (None)
     wanted = data.variant if data.mode in ("Обучение", "Свободная практика") else None
     variant = scoring.choose_variant(sc, wanted)
     try:
@@ -333,7 +333,8 @@ def add_event(attempt_id: int, ev: Event, user=Depends(current_user), con=Depend
                 "INSERT INTO attempt_events (attempt_id, ts, client_ts, channel, text, code, data)"
                 " VALUES (?,?,?,?,?,?,?)",
                 (attempt_id, db.now(), None, inc["ch"], f"Приём CH{inc['ch']}: {inc['text']}"[:500],
-                 "shore_query", json.dumps({"ch": inc["ch"], **({"due": inc["due"], "msg": inc} if inc.get("due") else {})},
+                 "shore_query", json.dumps({"ch": inc["ch"], **{k: inc[k] for k in ("key", "wch") if k in inc},  # S02: ключ ответа судна
+                                           **({"due": inc["due"], "msg": inc} if inc.get("due") else {})},
                                            ensure_ascii=False)),
             )
             if not inc.get("due"):  # отложенный ответ браузер получит позже через /api/live
@@ -553,7 +554,7 @@ def exam_tasks():
 
 
 def active_exam(con, user_id: int):
-    """Незавершённый экзамен курсанта; если время вышло, он закрывается здесь же."""
+    """Незавершённый экзамен кадета; если время вышло, он закрывается здесь же."""
     ex = con.execute("SELECT * FROM exams WHERE user_id=? AND status='in_progress' ORDER BY id DESC LIMIT 1",
                      (user_id,)).fetchone()
     if ex and exam_left(ex) <= 0:
