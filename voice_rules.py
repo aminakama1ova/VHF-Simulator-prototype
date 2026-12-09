@@ -1,4 +1,4 @@
-"""MB-VHF-DSC: оценка речи курсанта (55 баллов) по тексту распознавания Whisper.
+"""MB-VHF-DSC: оценка речи кадета (55 баллов) по тексту распознавания Whisper.
 
 ТЗ 4.8: VOI04 (смысл, отрицания, адресат, числа), VOI05 (нормализация чисел и букв),
 VOI06 (данные только из записи, самоисправление: побеждает последнее значение),
@@ -364,6 +364,18 @@ KEYS = {
                             "q": ["num:8", "kw:south|southward|southwards|southerly"]},
     },
     "S08": {"_q_B1": ["source", "fixtime"], "_q_B2": ["pos", "fixtime"]},
+    "S02": {  # ОТ СЕБЯ: ключевые сведения из задания; утверждает методист
+        "TRAINING STEPPE": {"msg": ["time:1100", "kw:meeting|meet|rendezvous|handover|hand over",
+                                    "kw:documents|document|papers|paper"]},
+        "TRAINING NOMAD": {"msg": ["time:1530", "kw:spare|spares|parts|part", "kw:cables|cable|approach|closer|come alongside"]},
+        "TRAINING SAPAR": {"msg": ["time:0900", "kw:eta|arrival|arrive|arriving|arrival time",
+                                   "kw:anchorage|roads|roadstead|anchor"]},
+    },
+    "S12": {  # ОТ СЕБЯ: запрос проверки связи; утверждает методист
+        "TRAINING STEPPE": {"msg": ["kw:radio|check|signal|readability"]},
+        "TRAINING NOMAD": {"msg": ["kw:radio|check|signal|readability"]},
+        "TRAINING SAPAR": {"msg": ["kw:radio|check|signal|readability"]},
+    },
     "S01": {
         "TRAINING ORDA": {"msg": ["time:1430", "draft:5.2", "kw:berth|birth|berthing|burth"],
                           "ack": ["berth", "3", "pilot"]},
@@ -421,7 +433,7 @@ def toks_of(us):
 
 
 def quote(us, pred, limit=3):
-    """Фразы курсанта, в которых найдено то, что проверяет пункт: ["№1: «...»", ...]."""
+    """Фразы кадета, в которых найдено то, что проверяет пункт: ["№1: «...»", ...]."""
     out = []
     for u in us:
         for text, t in u["phrases"]:
@@ -1031,6 +1043,153 @@ def chk_s01_confirm(c):
     return R(0, "Нет подтверждения и завершения связи: 0 баллов.", said, found)
 
 
+# --- S02: индивидуальный DSC-вызов судна и связь на рабочем канале
+
+def _s02_idx(c, key):
+    """Индекс первой реплики вызываемого судна с ключом key ("able", "unable", "voice") в журнале попытки."""
+    for i in c.qs:
+        if c.seq[i][1].get("key") == key:
+            return i
+    return None
+
+
+def _s02_call(c):
+    """Передачи кадета после подтверждения судна и до его голосовой реплики: вызов и сообщение на рабочем канале."""
+    a = _s02_idx(c, "able")
+    if a is None:
+        return []
+    return _between(c, a, _s02_idx(c, "voice"))
+
+
+def chk_s02_addressee(c):
+    call = _s02_call(c)
+    if not call:
+        return R(0, "Голосового вызова судна после подтверждения не было: 0 баллов.", [], "вызова нет")
+    st, said, found = _name_part(c, call, c.coast, "адресат")
+    if st == "ok":
+        return R(1, "Вызываемое судно названо.", said, found)
+    if st == "unsure" or low(call, c.thr):
+        return R(None, "Название вызываемого судна распознано неуверенно: прослушайте запись.", said, found)
+    return R(0, "Вызываемое судно не названо: 0 баллов.", said, found)
+
+
+def chk_s02_ident(c):
+    call = _s02_call(c)
+    if not call:
+        return R(0, "Голосового вызова судна после подтверждения не было: 0 баллов.", [], "вызова нет")
+    st, said, found = _name_part(c, call, c.ship, "название")
+    if st == "ok":
+        return R(1, "Своё судно названо.", said, found)
+    if st == "unsure" or low(call, c.thr):
+        return R(None, "Название своего судна распознано неуверенно: прослушайте запись.", said, found)
+    return R(0, f"Своё судно ({c.ship}) не названо: 0 баллов.", said, found)
+
+
+def chk_s02_channel(c):
+    call = _s02_call(c)
+    ch = c.e.get("work_channel")
+    able = _s02_idx(c, "able")
+    if able is not None:
+        ch = c.seq[able][1].get("wch") or ch
+    if not call:
+        return R(0, "Голосового вызова судна после подтверждения не было: 0 баллов.", [], "вызова нет")
+    nums = [int(x) for u in call[:2] for x in numbers(u["toks"]) if str(x).isdigit()]
+    ok = ch in nums
+    c.numeric.append(("рабочий канал", bool(nums)))
+    said = [f"передача {u['n']}: «{u['text']}»" for u in call[:2]]
+    found = f"канал {ch:02d}: " + ("назван" if ok else "не назван")
+    if ok:
+        return R(1, f"Рабочий канал {ch:02d} назван голосом.", said, found)
+    if low(call, c.thr):
+        return R(None, "Канал распознан неуверенно: прослушайте запись.", said, found)
+    return R(0, f"Рабочий канал {ch:02d} голосом не назван: 0 баллов.", said, found)
+
+
+def chk_s02_message(c):
+    call = _s02_call(c)
+    t = toks_of(call)
+    parts = []
+    for it in c.keys.get("msg", []):
+        kind, _, val = it.partition(":")
+        if kind == "time":
+            good = val in times(t)
+            c.numeric.append(("время", bool(times(t))))
+            parts.append((f"время {val[:2]}:{val[2:]}", good))
+        else:
+            words = val.split("|")
+            parts.append((words[0], find_kw(t, words, False)))
+    said = [f"передача {u['n']}: «{u['text']}»" for u in call][:3]
+    if not call:
+        return R(0, "Сообщение на рабочем канале не передано: 0 баллов.", [], "сообщения нет")
+    ok = sum(g for _n, g in parts)
+    found = "; ".join(f"{n} — {'есть' if g else 'нет'}" for n, g in parts)
+    f = _frac(ok, len(parts))
+    if f < 1 and low(call, c.thr):
+        return R(None, "Сообщение распознано неуверенно: прослушайте запись.", said, found)
+    return R(f, {1: "Вся суть сообщения передана.", 0.5: "Передана только часть сути: половина баллов.",
+                 0: "Суть сообщения не передана: 0 баллов."}[f], said, found)
+
+
+def chk_s02_struct(c):
+    call_us = _s02_call(c)
+    call = toks_of(call_us)
+    allt = toks_of(c.us)
+    parts = [("адресат в начале вызова", bool(call) and name_score(call[:6], c.coast) >= NAME_OK),
+             ("THIS IS + своё судно", _this_is_name(call, c.ship)), ("OVER после реплик", has(allt, "over")),
+             ("OUT в конце связи", has(toks_of(c.us[-1:]), "out"))]
+    k = sum(ok for _n, ok in parts)
+    found = "; ".join(f"{n} — {yes(ok)}" for n, ok in parts)
+    said = quote(c.us, lambda x: has(x, "this is", "over", "out"), 4)
+    if k == 4:
+        return R(1, "Построение полное.", said, found)
+    if k == 3:
+        return R(0.5, "Построение неполное: половина баллов.", said, found)
+    if low(c.us, c.thr):
+        return R(None, "Построение распознано неуверенно.", said, found)
+    return R(0, "Построение не выполнено.", said, found)
+
+
+def chk_s02_understand(c):
+    parts = []
+    if c.e.get("branch") == "B2":
+        un = _s02_idx(c, "unable")
+        alt = c.e.get("alt_channel")
+        again = un is not None and any(
+            i > un and cc == "ind_sent" and d.get("wch") == alt for i, (cc, d) in enumerate(c.seq))
+        parts.append((f"после отказа повторён вызов на канале {alt}", again))
+    able = _s02_idx(c, "able")
+    ch = c.seq[able][1].get("wch") if able is not None else None
+    after = _between(c, able, _s02_idx(c, "voice")) if able is not None else []
+    parts.append((f"связь на канале {ch if ch is not None else c.e.get('work_channel')}",
+                  bool(after) and any(u["ch"] == ch for u in after)))
+    found = "; ".join(f"{n} — {yes(ok)}" for n, ok in parts)
+    k = sum(ok for _n, ok in parts)
+    if k == len(parts):
+        return R(1, "Ответы судна поняты и выполнены.", None, found)
+    if k and len(parts) == 2:
+        return R(0.5, "Выполнено одно из двух: половина баллов.", None, found)
+    return R(0, "Ответы судна не выполнены: 0 баллов.", None, found)
+
+
+def chk_s02_confirm(c):
+    q = _s02_idx(c, "voice")
+    if q is None:
+        return R(0, "До голосовой реплики судна не дошли.", [], "судно ещё не ответило")
+    after = _between(c, q, None)
+    t = toks_of(after)
+    ack = has(t, "received", "roger", "understood", "copied", "agreed", "agree", "thank you", "thanks", "all received")
+    out = has(t, "out")
+    said = [f"передача {u['n']}: «{u['text']}»" for u in after][:2]
+    found = f"подтверждение (RECEIVED / AGREED) — {yes(ack)}; OUT — {yes(out)}"
+    if ack and out:
+        return R(1, "Ответ судна подтверждён, связь завершена.", said, found)
+    if ack or out:
+        return R(0.5, "Есть только " + ("подтверждение" if ack else "OUT") + ": половина баллов.", said, found)
+    if after and low(after, c.thr):
+        return R(None, "Ответ распознан неуверенно.", said, found)
+    return R(0, "Нет подтверждения и завершения связи: 0 баллов.", said, found)
+
+
 # --- S06: сообщение безопасности SECURITE (версия 13.2)
 
 SEC_RE = re.compile(r"\b(secur\w*|sekur\w*|sicur\w*|securi?t[ae]y?)\b")
@@ -1163,6 +1322,162 @@ def chk_s08_struct(c):
     return R(0, "Построение не выполнено.", said, found)
 
 
+# --- S12: проверка станции, голосовая проверка связи (ключи ответов "able" и "voice" те же, что у S02)
+
+def chk_s12_message(c):
+    r = chk_s02_message(c)
+    return r
+
+
+def chk_s12_understand(c):
+    able = _s02_idx(c, "able")
+    parts = []
+    if c.e.get("branch") == "B2":
+        parts.append(("после молчания станции тест-вызов повторён",
+                      sum(1 for cc, d in c.seq if cc == "test_sent" and str(d.get("mmsi")) == c.e.get("mmsi")) >= 2))
+    ch = c.e.get("work_channel")
+    after = _between(c, able, _s02_idx(c, "voice")) if able is not None else []
+    parts.append((f"проверка связи на канале {ch}", bool(after) and any(u["ch"] == ch for u in after)))
+    found = "; ".join(f"{n} — {yes(ok)}" for n, ok in parts)
+    k = sum(ok for _n, ok in parts)
+    if k == len(parts):
+        return R(1, "Ответы станции поняты и выполнены.", None, found)
+    if k and len(parts) == 2:
+        return R(0.5, "Выполнено одно из двух: половина баллов.", None, found)
+    return R(0, "Ответы станции не выполнены: 0 баллов.", None, found)
+
+
+# --- S10: слабый сигнал и переспрос (ключи ответов судна: noisy, noisy2, clear, final)
+
+def _s10_k(c, *names):
+    for i in c.qs:
+        if c.seq[i][1].get("key") in names:
+            return i
+    return None
+
+
+def _s10_call(c):
+    return _between(c, None, _s10_k(c, "noisy"))
+
+
+def _s10_req(c):
+    return _between(c, _s10_k(c, "noisy"), _s10_k(c, "clear"))
+
+
+def chk_s10_addressee(c):
+    call = _s10_call(c)
+    if not call:
+        return R(0, "Голосового вызова судна не было: 0 баллов.", [], "вызова нет")
+    st, said, found = _name_part(c, call, c.coast, "адресат")
+    if st == "ok":
+        return R(1, "Вызываемое судно названо.", said, found)
+    if st == "unsure" or low(call, c.thr):
+        return R(None, "Название вызываемого судна распознано неуверенно: прослушайте запись.", said, found)
+    return R(0, "Вызываемое судно не названо: 0 баллов.", said, found)
+
+
+def chk_s10_ident(c):
+    call = _s10_call(c)
+    if not call:
+        return R(0, "Голосового вызова судна не было: 0 баллов.", [], "вызова нет")
+    st, said, found = _name_part(c, call, c.ship, "название")
+    if st == "ok":
+        return R(1, "Своё судно названо.", said, found)
+    if st == "unsure" or low(call, c.thr):
+        return R(None, "Название своего судна распознано неуверенно: прослушайте запись.", said, found)
+    return R(0, f"Своё судно ({c.ship}) не названо: 0 баллов.", said, found)
+
+
+def chk_s10_request(c):
+    req = _s10_req(c)
+    if _s10_k(c, "noisy") is None:
+        return R(0, "Сообщение судна ещё не принято: запрашивать было нечего.", [], "сообщения с помехами не было")
+    if not req:
+        return R(0, "После помех повтор не запрошен: 0 баллов.", [], "запроса нет")
+    t = toks_of(req)
+    again = has(t, "say again", "repeat", "again", "once more")
+    spell = has(t, "spell", "spelling", "phonetic", "phonetically", "letter by letter", "digit by digit", "figures", "slowly")
+    need2 = c.e.get("need", 1) == 2
+    said = [f"передача {u['n']}: «{u['text']}»" for u in req][:3]
+    found = f"SAY AGAIN / REPEAT — {yes(again)}" + (f"; по буквам / по цифрам — {yes(spell)}" if need2 else "")
+    if again and (not need2 or spell or len(req) >= 2):
+        return R(1, "Повтор запрошен правильно.", said, found)
+    if again or spell:
+        return R(0.5, "Запрос есть, но неполный: половина баллов.", said, found)
+    if low(req, c.thr):
+        return R(None, "Запрос распознан неуверенно: прослушайте запись.", said, found)
+    return R(0, "Запроса повтора (SAY AGAIN / REPEAT) нет: 0 баллов.", said, found)
+
+
+def chk_s10_specific(c):
+    req = _s10_req(c)
+    if not req:
+        return R(0, "Запроса не было: 0 баллов.", [], "запроса нет")
+    t = toks_of(req)
+    tm = has(t, "time", "hour", "utc")
+    pos = has(t, "position", "latitude", "longitude", "north", "east", "minutes", "degrees", "coordinates")
+    said = [f"передача {u['n']}: «{u['text']}»" for u in req][:3]
+    found = f"назвали, что повторить: время — {yes(tm)}; положение — {yes(pos)}"
+    # ТЗ п. 4.7.2 (S10): «отсутствие выдуманных сведений» — полные время или положение, которых судно не передавало
+    ex_lat, ex_lon = parse_pos(c.e.get("fix_pos", ""))
+    bad_t = [x for x in times(t) if x != c.e.get("fix_time")]
+    la, lo = positions(t)
+    bad_p = [x for x in la if ex_lat is None or abs(x - ex_lat) > POS_TOL + 1e-9] + \
+            [x for x in lo if ex_lon is None or abs(x - ex_lon) > POS_TOL + 1e-9]
+    if bad_t or bad_p:
+        return R(0, "Названы время или положение, которых судно не передавало: сведения нельзя выдумывать. 0 баллов.", said,
+                 found + "; названы данные, которых не было в передаче судна")
+    if tm and pos:
+        return R(1, "Названо, что именно нужно повторить.", said, found)
+    if tm or pos:
+        return R(0.5, "Названо только одно из двух: половина баллов.", said, found)
+    if low(req, c.thr):
+        return R(None, "Запрос распознан неуверенно: прослушайте запись.", said, found)
+    return R(0, "Не названо, что именно повторить (время, положение): 0 баллов.", said, found)
+
+
+def chk_s10_readback(c):
+    clear = _s10_k(c, "clear")
+    if clear is None:
+        return R(0, "Чистой передачи данных не было: до повтора не дошли.", [], "судно ещё не передало данные чисто")
+    after = _between(c, clear, None)
+    t = toks_of(after)
+    lats, lons = positions(t)
+    ex_lat, ex_lon = parse_pos(c.e.get("fix_pos", ""))
+    tm_ok = c.e.get("fix_time") in times(t)
+    la_ok = ex_lat is not None and any(abs(x - ex_lat) <= POS_TOL + 1e-9 for x in lats)
+    lo_ok = ex_lon is not None and any(abs(x - ex_lon) <= POS_TOL + 1e-9 for x in lons)
+    c.numeric.append(("время", bool(times(t))))
+    c.numeric.append(("положение", bool(lats and lons)))
+    said = [f"передача {u['n']}: «{u['text']}»" for u in after][:2]
+    found = f"время — {yes(tm_ok)}; широта — {yes(la_ok)}; долгота — {yes(lo_ok)}"
+    k = tm_ok + la_ok + lo_ok
+    if k == 3:
+        return R(1, "Время и положение повторены верно.", said, found)
+    if after and low(after, c.thr):
+        return R(None, "Повтор данных распознан неуверенно: прослушайте запись.", said, found)
+    if k >= 1:
+        return R(0.5, "Верно повторена только часть данных: половина баллов.", said, found)
+    return R(0, "Время и положение не повторены или названы неверно: 0 баллов.", said, found)
+
+
+def chk_s10_struct(c):
+    call = toks_of(_s10_call(c))
+    req = toks_of(_s10_req(c))
+    parts = [("THIS IS + своё судно", _this_is_name(call, c.ship)), ("OVER после запроса", has(req, "over")),
+             ("OUT в конце связи", has(toks_of(c.us[-1:]), "out"))]
+    k = sum(ok for _n, ok in parts)
+    found = "; ".join(f"{n} — {yes(ok)}" for n, ok in parts)
+    said = quote(c.us, lambda x: has(x, "this is", "over", "out"), 4)
+    if k == 3:
+        return R(1, "Построение полное.", said, found)
+    if k == 2:
+        return R(0.5, "Построение неполное: половина баллов.", said, found)
+    if low(c.us, c.thr):
+        return R(None, "Построение распознано неуверенно.", said, found)
+    return R(0, "Построение не выполнено.", said, found)
+
+
 # порядок проверок = порядок пунктов voice_rubric в карточке
 CHECKS = {
     "S03": [chk_ident, chk_position, chk_nature, chk_assist, chk_pob, chk_mayday_struct, chk_clarity,
@@ -1173,10 +1488,16 @@ CHECKS = {
             chk_answer],
     "S01": [chk_s01_addressee, chk_s01_ident, chk_s01_channel, chk_s01_message, chk_s01_struct, chk_clarity,
             chk_s01_understand, chk_s01_confirm],
+    "S02": [chk_s02_addressee, chk_s02_ident, chk_s02_channel, chk_s02_message, chk_s02_struct, chk_clarity,
+            chk_s02_understand, chk_s02_confirm],
     "S06": [chk_ident, chk_s06_hazard_pos, chk_s06_nature, chk_s06_time, chk_securite_struct, chk_clarity,
             chk_understand, chk_answer],
     "S08": [chk_s08_ident, chk_position, chk_s08_time, chk_s08_source, chk_s08_struct, chk_clarity,
             chk_understand, chk_answer],
+    "S12": [chk_s02_addressee, chk_s02_ident, chk_s02_channel, chk_s12_message, chk_s02_struct, chk_clarity,
+            chk_s12_understand, chk_s02_confirm],
+    "S10": [chk_s10_addressee, chk_s10_ident, chk_s10_readback, chk_s10_struct, chk_clarity, chk_s10_request,
+            chk_s10_specific],
 }
 LATE = {chk_clarity}  # считается последней: нужны итоги числовых пунктов
 

@@ -86,7 +86,7 @@ def chk_watch_16(seq, final):
 def chk_no_new_distress(seq, final):
     if _first(seq, "distress_sent") is not None:
         return 0, "sent"
-    # баллы только если курсант вообще выполнил отмену, иначе «бездействие» давало бы баллы даром
+    # баллы только если кадет вообще выполнил отмену, иначе «бездействие» давало бы баллы даром
     return (1, "ok") if _first(seq, "distress_cancel") is not None else (0, "not_reached")
 
 
@@ -157,7 +157,7 @@ def _needs_sc(fn):
 
 
 def _exp(sc):
-    """Скрытые ожидания выбранного варианта (кладёт apply_variant, курсанту не отдаются)."""
+    """Скрытые ожидания выбранного варианта (кладёт apply_variant, кадету не отдаются)."""
     return sc.get("expect", {})
 
 
@@ -213,7 +213,7 @@ def chk_urg_sent(seq, final):
 
 
 def chk_voice_on_announced(seq, final):
-    """Переход на канал, который курсант сам объявил в DSC (правильность канала — отдельный пункт)."""
+    """Переход на канал, который кадет сам объявил в DSC (правильность канала — отдельный пункт)."""
     i, d = _urg(seq)
     if i is None:
         return 0, "no_dsc"
@@ -234,7 +234,7 @@ def chk_reply_shore(seq, final, sc):
         return 0, "no_query"
     ok_chs = {seq[q][1].get("ch")}
     if _exp(sc).get("branch") == "B2":
-        # краткий обмен: курсант мог законно перейти с 16 на рабочий канал и ответить там
+        # краткий обмен: кадет мог законно перейти с 16 на рабочий канал и ответить там
         ok_chs |= set(_exp(sc).get("allowed_channels", []))
     after = _voices(seq, q)
     if any(ch in ok_chs for _, ch in after):
@@ -442,7 +442,7 @@ def variant_list(scenario):
 
 
 def choose_variant(scenario, wanted=None):
-    """Вариант, выбранный курсантом (если он существует), иначе случайный (экзамен, ТЗ SC07)."""
+    """Вариант, выбранный кадетом (если он существует), иначе случайный (экзамен, ТЗ SC07)."""
     if wanted and wanted in {v["id"] for v in variant_list(scenario)}:
         return wanted
     return pick_variant(scenario)
@@ -466,6 +466,14 @@ def apply_variant(scenario, variant):
         return _apply_safety(sc, d_id, d, b_id, b)
     if sc.get("variant_style") == "gnss":  # S08: потеря или устаревание GNSS (блок в конце файла)
         return _apply_gnss(sc, d_id, d, b_id, b)
+    if sc.get("variant_style") == "ind":  # S02: индивидуальный DSC-вызов судна (блок в конце файла)
+        return _apply_ind(sc, d_id, d, b_id, b)
+    if sc.get("variant_style") in ("chk", "weak"):  # S12, S10 (блоки в конце файла)
+        return _apply_x(sc, d_id, d, b_id, b, sc["variant_style"])
+    if sc.get("variant_style") == "mayday_relay":  # S13
+        return _apply_s13(sc, d_id, d, b_id, b)
+    if sc.get("variant_style") == "bridge_to_bridge":  # S14
+        return _apply_s14(sc, d_id, d, b_id, b)
     if "dsc_state" not in b:  # карточка нового вида, а этот scoring.py её не знает
         raise ValueError(f"Карточка {sc.get('scenario_id')} требует обновлённого scoring.py (variant_style {sc.get('variant_style')!r})")
 
@@ -489,7 +497,7 @@ def apply_variant(scenario, variant):
 
 
 def next_incoming(scenario, events):
-    """Ответ береговой станции (собеседник, SIM02): уточняющий запрос после сообщения курсанта
+    """Ответ береговой станции (собеседник, SIM02): уточняющий запрос после сообщения кадета
     на канале, который берег слушает. Работает во всех режимах. Возвращает {"ch", "text"} или None."""
     e = scenario.get("expect")
     if e and e.get("style") == "call":  # S01: реплики берега с учётом занятости канала (блок в конце файла)
@@ -498,6 +506,12 @@ def next_incoming(scenario, events):
         return _next_safety(scenario, _seq(events))
     if e and e.get("style") == "gnss":  # S08 (блок в конце файла)
         return _next_gnss(scenario, _seq(events))
+    if e and e.get("style") == "ind":  # S02 (блок в конце файла)
+        return _next_ind(scenario, _seq(events))
+    if e and e.get("style") == "chk":  # S12 (блок в конце файла)
+        return _next_chk(scenario, _seq(events))
+    if e and e.get("style") == "weak":  # S10 (блок в конце файла)
+        return _next_weak(scenario, _seq(events))
     if e and e.get("dialog"):  # S03, S07: реплики берега по шагам (блок в конце файла)
         return _next_dialog(e, _seq(events))
     if not e or not e.get("shore_query"):
@@ -556,7 +570,7 @@ def _apply_dialog(sc, d_id, d, b_id, b):
 
 def _next_dialog(e, seq):
     """Следующая реплика берега. Шаг k срабатывает, когда уже прозвучали k реплик и после события
-    "after" (и после предыдущей реплики) курсант закончил voice_n передач на канале шага.
+    "after" (и после предыдущей реплики) кадет закончил voice_n передач на канале шага.
     voice_n = 0: берег вызывает сразу (S07, ветвь 2). Реплика не повторяется."""
     if not seq:
         return None
@@ -1289,3 +1303,859 @@ CHECKS.update({
 })
 CRITICAL_CHECKS.update({"s08_channel_uncorrected": crit_s08_channel_uncorrected})
 HINTERS.update({"S08": _hint_s08})
+
+
+# ---- S02: индивидуальный DSC-вызов судна (карточка с "variant_style": "ind")
+# Набор данных: своё судно, вызываемое судно (имя, MMSI), согласованный рабочий канал, канал-предложение
+# судна (ветвь 2), межсудовые каналы и тексты ответов вызываемого судна (shore).
+# Ветвь 1: судно подтверждает вызов (ABLE TO COMPLY) на любом межсудовом канале из списка.
+# Ветвь 2: судно согласно работать только на канале alt_channel; на другом отвечает UNABLE и предлагает его.
+# События браузера: ind_sent {mmsi, cat, wch, name}; ответы судна сервер пишет как shore_query с ключом:
+# "able"/"unable" (DSC на CH70, "wch" — канал ответа) и "voice" (голос на рабочем канале).
+# ИСТОЧНИК: ТЗ п. 4.7.2 (S02), DSC03; ITU-R M.541-11 (A2-2.3.6); ветвь 2 и канал-предложение ОТ СЕБЯ.
+
+def _apply_ind(sc, d_id, d, b_id, b):
+    alt = d.get("alt_channel")
+    w = d["work_channel"]
+
+    def sub(text):
+        return (text.replace("{wch}", str(w)).replace("{alt}", str(alt)).replace("{callee}", d["callee"])
+                .replace("{ship}", d["parameters"].get("ship_name", "")))
+
+    sc["variant"] = f"{d_id}-{b_id}"
+    sc["parameters"] = dict(d["parameters"], **b.get("parameters_extra", {}))
+    sc["condition"] = (d["condition"] + " " + b.get("condition_tail", "")).strip()
+    sc["initial_state"] = dict(b["initial_state"])
+    sc["hints"] = {k: sub(v) for k, v in b["hints"].items()}
+    sc["rubric"] = b["rubric"]
+    sc["critical_rules"] = b.get("critical_rules", [])
+    sc["expect"] = {
+        "style": "ind", "branch": b_id, "mmsi": d["callee_mmsi"], "callee": d["callee"],
+        "coast_station": d["callee"],  # собеседник по голосу: оценка речи ищет его имя в вызове
+        "work_channel": w, "alt_channel": alt, "allowed_channels": d["intership_channels"],
+        "accept": b.get("accept", "any"), "shore": d["shore"],
+    }
+    sc["status_note"] = f"Вариант {d_id}-{b_id}: {d['label']}, {b['label']}. " + sc.get("status_note", "")
+    return sc
+
+
+def _ind_calls(seq):
+    """DSC-вызовы кадета: [(индекс события, данные)]."""
+    return [(i, d) for i, (c, d) in enumerate(seq) if c == "ind_sent"]
+
+
+def _ind_valid(seq, sc):
+    """Вызовы правильному адресату категории ROUTINE: на них судно отвечает."""
+    e = _exp(sc)
+    return [(i, d) for i, d in _ind_calls(seq) if str(d.get("mmsi")) == e["mmsi"] and d.get("cat") == "routine"]
+
+
+def _ind_accepts(e, ch):
+    return ch in e["allowed_channels"] if e.get("accept", "any") == "any" else ch == e.get("alt_channel")
+
+
+def _ind_acks(seq):
+    """Ответы судна на DSC: [(индекс события, ключ able/unable, канал)]."""
+    return [(i, d.get("key"), d.get("wch")) for i, (c, d) in enumerate(seq)
+            if c == "shore_query" and d.get("key") in ("able", "unable")]
+
+
+def _ind_able(seq):
+    """(индекс ответа ABLE, канал) или (None, None)."""
+    for i, k, ch in _ind_acks(seq):
+        if k == "able":
+            return i, ch
+    return None, None
+
+
+def _ind_voice_q(seq):
+    for i, (c, d) in enumerate(seq):
+        if c == "shore_query" and d.get("key") == "voice":
+            return i
+    return None
+
+
+def _ind_txs(seq, after):
+    """Голосовые передачи после индекса after: [(индекс ptt_on, канал)]."""
+    return [(i, d.get("ch")) for i, (c, d) in enumerate(seq) if c == "ptt_on" and i > after]
+
+
+def _next_ind(sc, seq):
+    """Ответ вызываемого судна: подтверждение на DSC (CH70) и голосовая реплика на рабочем канале."""
+    e = _exp(sc)
+    sh = e["shore"]
+    fmt = {"callee": e["callee"], "mmsi": e["mmsi"]}
+    acks = _ind_acks(seq)
+    able_i, able_ch = _ind_able(seq)
+    if able_i is None:
+        valid = _ind_valid(seq, sc)
+        if len(acks) < len(valid):
+            _i, d = valid[len(acks)]
+            ch = d.get("wch")
+            if _ind_accepts(e, ch):
+                key, use = "able", ch
+            else:
+                key, use = "unable", (e["work_channel"] if e.get("accept", "any") == "any" else e["alt_channel"])
+            f = dict(fmt, ch=f"{use:02d}")
+            return {"ch": 70, "from": e["callee"], "text": sh[key].format(**f), "ru": sh[key + "_ru"].format(**f),
+                    "key": key, "wch": use, "dsc": 1}
+        return None
+    if _ind_voice_q(seq) is not None:
+        return None
+    for j, (c, d) in enumerate(seq):
+        if j > able_i and c == "ptt_off" and d.get("ch") == able_ch:
+            return {"ch": able_ch, "from": e["callee"], "text": sh["voice"], "ru": sh.get("voice_ru", ""), "key": "voice"}
+    return None
+
+
+@_needs_sc
+def chk_s02_addr(seq, final, sc):
+    calls = _ind_calls(seq)
+    if not calls:
+        return 0, "none"
+    mm = _exp(sc)["mmsi"]
+    if str(calls[0][1].get("mmsi")) == mm:
+        return 1, "ok"
+    return (0.5, "corrected") if any(str(d.get("mmsi")) == mm for _i, d in calls) else (0, "wrong")
+
+
+@_needs_sc
+def chk_s02_cat(seq, final, sc):
+    v = [d for _i, d in _ind_calls(seq) if str(d.get("mmsi")) == _exp(sc)["mmsi"]]
+    if not v:
+        return 0, "none"
+    return (1, "ok") if v[0].get("cat") == "routine" else (0, "wrong_cat")
+
+
+@_needs_sc
+def chk_s02_wch(seq, final, sc):
+    calls = _ind_calls(seq)
+    if not calls:
+        return 0, "none"
+    ok = calls[0][1].get("wch") in _exp(sc)["allowed_channels"]
+    return (1, "ok") if ok else (0, "wrong")
+
+
+@_needs_sc
+def chk_s02_low(seq, final, sc):
+    i, ch = _ind_able(seq)
+    if i is None:
+        return 0, "none"
+    on = [j for j, c in _ind_txs(seq, i) if c == ch]
+    if not on:
+        return 0, "none"
+    return (1, "ok") if (seq[on[0]][1].get("st") or {}).get("hi") == 0 else (0, "high")
+
+
+@_needs_sc
+def chk_s02_wait(seq, final, sc):
+    i, _ch = _ind_able(seq)
+    if i is None:
+        # подтверждения не было: если голос уже был — это «раньше времени»
+        return (0, "early") if _voices(seq) else (0, "not_reached")
+    return (0, "early") if any(j < i for j, _c in _voices(seq)) else (1, "ok")
+
+
+@_needs_sc
+def chk_s02_follow(seq, final, sc):
+    i, ch = _ind_able(seq)
+    if i is None:
+        return 0, "not_reached"
+    tx = _ind_txs(seq, i)
+    if not tx:
+        return 0, "none"
+    if tx[0][1] == ch:
+        return 1, "ok"
+    return (0.5, "corrected") if any(c == ch for _j, c in tx) else (0, "wrong")
+
+
+@_needs_sc
+def chk_s02_recall(seq, final, sc):
+    e = _exp(sc)
+    un = [i for i, k, _ch in _ind_acks(seq) if k == "unable"]
+    if not un:
+        return 0, "not_reached"
+    after = [d for i, d in _ind_calls(seq) if i > un[0]]
+    if not after:
+        return 0, "none"
+    return (1, "ok") if any(d.get("wch") == e["alt_channel"] for d in after) else (0, "wrong")
+
+
+@_needs_sc
+def chk_s02_reply(seq, final, sc):
+    q = _ind_voice_q(seq)
+    if q is None:
+        return 0, "not_reached"
+    ch = seq[q][1].get("ch")
+    return (1, "ok") if any(c == ch for _j, c in _ind_txs(seq, q)) else (0, "none")
+
+
+@_needs_sc
+def chk_s02_return16(seq, final, sc):
+    q = _ind_voice_q(seq)
+    if q is None:
+        return 0, "none"
+    return (1, "ok") if final.get("on") == 1 and final.get("ch") == 16 else (0, "no_return")
+
+
+@_needs_sc
+def _hint_s02(h, seq, final, sc):
+    e = _exp(sc)
+    if final.get("on") == 0:
+        return h.get("power", "")
+    if _distress_any(seq):
+        return h.get("distress_wrong", "")
+    calls = _ind_calls(seq)
+    if not calls:
+        return h.get("start", "")
+    acks = _ind_acks(seq)
+    able_i, able_ch = _ind_able(seq)
+    if able_i is None:
+        valid = _ind_valid(seq, sc)
+        if len(acks) >= len(valid) and acks and acks[-1][1] == "unable" and seq[-1][0] != "ind_sent":
+            return h.get("unable", "")
+        if not valid:
+            return h.get("no_ack", "")
+        return h.get("wait_ack", "")
+    q = _ind_voice_q(seq)
+    tx = _ind_txs(seq, able_i)
+    if q is None:
+        if final.get("ch") != able_ch:
+            return h.get("go_work", "").replace("{ch}", str(able_ch))
+        if not any(c == able_ch for _j, c in tx):
+            if final.get("hi", 1) != 0:
+                return h.get("low", "").replace("{ch}", str(able_ch))
+            return h.get("message", "")
+        return h.get("wait_reply", "")
+    if not any(c == seq[q][1].get("ch") for _j, c in _ind_txs(seq, q)):
+        return h.get("reply", "")
+    if final.get("ch") != 16:
+        return h.get("return16", "")
+    return h.get("done", "")
+
+
+CHECKS.update({
+    "s02_addr": chk_s02_addr, "s02_cat": chk_s02_cat, "s02_wch": chk_s02_wch, "s02_low": chk_s02_low,
+    "s02_wait": chk_s02_wait, "s02_follow": chk_s02_follow, "s02_recall": chk_s02_recall,
+    "s02_reply": chk_s02_reply, "s02_return16": chk_s02_return16,
+})
+HINTERS.update({"S02": _hint_s02})
+
+
+# ---- S12 «Проверка станции и журнал» ("variant_style": "chk") и S10 «Слабый сигнал и переспрос» ("variant_style": "weak")
+# Общая сборка варианта: набор данных (судно, станция/собеседник, канал, тексты shore) × ветвь (подсказки, рубрика).
+# События браузера S12: selftest, ship_data, test_sent {mmsi,name}, journal_entry {kinds,mmsi,result}, ptt_on/ptt_off.
+# События S10: ptt_on/ptt_off, rx_adj {k} (регулировка VOL/SQL).
+# Ответы сервер пишет как shore_query с ключом: S12 "able" (DSC ack на CH70, wch — рабочий канал) и "voice";
+# S10 "noisy", "noisy2", "clear", "final" (голос на рабочем канале).
+# ИСТОЧНИК: ТЗ п. 4.7.2 (S12, S10); ветви, порядок шагов, число передач до чистого приёма ОТ СЕБЯ (утверждает методист).
+
+def _apply_x(sc, d_id, d, b_id, b, style):
+    w = d["work_channel"]
+
+    def sub(text):
+        return (text.replace("{ch}", str(w)).replace("{st}", d["callee"]).replace("{callee}", d["callee"])
+                .replace("{ship}", d["parameters"].get("ship_name", "")))
+
+    sc["variant"] = f"{d_id}-{b_id}"
+    sc["parameters"] = dict(d["parameters"], **b.get("parameters_extra", {}))
+    sc["condition"] = (d["condition"] + " " + b.get("condition_tail", "")).strip()
+    sc["initial_state"] = dict(b["initial_state"])
+    sc["hints"] = {k: sub(v) for k, v in b["hints"].items()}
+    sc["rubric"] = b["rubric"]
+    sc["critical_rules"] = b.get("critical_rules", [])
+    sc["expect"] = dict({
+        "style": style, "branch": b_id, "mmsi": d["callee_mmsi"], "callee": d["callee"], "coast_station": d["callee"],
+        "work_channel": w, "allowed_channels": d["intership_channels"], "shore": d["shore"], "need": b.get("need", 1),
+    }, **d.get("expect_extra", {}))
+    sc["status_note"] = f"Вариант {d_id}-{b_id}: {d['label']}, {b['label']}. " + sc.get("status_note", "")
+    return sc
+
+
+def _keys(seq, *names):
+    return [i for i, (c, d) in enumerate(seq) if c == "shore_query" and d.get("key") in names]
+
+
+def _tx_after(seq, after, ch=None):
+    return [i for i, (c, d) in enumerate(seq) if c == "ptt_on" and i > after and (ch is None or d.get("ch") == ch)]
+
+
+# ---------- S12
+def _tests(seq, mmsi=None):
+    return [(i, d) for i, (c, d) in enumerate(seq) if c == "test_sent" and (mmsi is None or str(d.get("mmsi")) == mmsi)]
+
+
+def _next_chk(sc, seq):
+    e = _exp(sc)
+    sh = e["shore"]
+    acks = _keys(seq, "able")
+    if not acks:
+        if len(_tests(seq, e["mmsi"])) >= (2 if e.get("branch") == "B2" else 1):
+            f = {"callee": e["callee"], "mmsi": e["mmsi"]}
+            return {"ch": 70, "from": e["callee"], "text": sh["able"].format(**f), "ru": sh["able_ru"], "key": "able",
+                    "wch": e["work_channel"], "dsc": 1}
+        return None
+    if _keys(seq, "voice"):
+        return None
+    for j, (c, d) in enumerate(seq):
+        if j > acks[0] and c == "ptt_off" and d.get("ch") == e["work_channel"]:
+            return {"ch": e["work_channel"], "from": e["callee"], "text": sh["voice"], "ru": sh.get("voice_ru", ""), "key": "voice"}
+    return None
+
+
+def chk_s12_self(seq, final):
+    return (1, "ok") if _first(seq, "selftest") is not None else (0, "none")
+
+
+def chk_s12_ship(seq, final):
+    return (1, "ok") if _first(seq, "ship_data") is not None else (0, "none")
+
+
+@_needs_sc
+def chk_s12_test(seq, final, sc):
+    t = _tests(seq)
+    if not t:
+        return 0, "none"
+    return (1, "ok") if _tests(seq, _exp(sc)["mmsi"]) else (0, "wrong")
+
+
+@_needs_sc
+def chk_s12_order(seq, final, sc):
+    t = _tests(seq, _exp(sc)["mmsi"])
+    if not t:
+        return 0, "none"
+    k = sum(1 for n in ("selftest", "ship_data") if _first(seq, n) is not None and _first(seq, n) < t[0][0])
+    return (1, "ok") if k == 2 else ((0.5, "half") if k == 1 else (0, "late"))
+
+
+@_needs_sc
+def chk_s12_retry(seq, final, sc):
+    return (1, "ok") if len(_tests(seq, _exp(sc)["mmsi"])) >= 2 else (0, "none")
+
+
+@_needs_sc
+def chk_s12_wait(seq, final, sc):
+    a = _keys(seq, "able")
+    if not a:
+        return (0, "early") if _voices(seq) else (0, "not_reached")
+    return (0, "early") if any(j < a[0] for j, _c in _voices(seq)) else (1, "ok")
+
+
+@_needs_sc
+def chk_s12_chan(seq, final, sc):
+    a = _keys(seq, "able")
+    if not a:
+        return 0, "not_reached"
+    return (1, "ok") if _tx_after(seq, a[0], _exp(sc)["work_channel"]) else (0, "none")
+
+
+@_needs_sc
+def chk_s12_journal(seq, final, sc):
+    j = [d for c, d in seq if c == "journal_entry"]
+    if not j:
+        return 0, "none"
+    d, e = j[-1], _exp(sc)
+    k = (d.get("kinds") == "both") + (str(d.get("mmsi")) == e["mmsi"]) + (d.get("result") == "ok")
+    return (1, "ok") if k == 3 else ((0.5, "half") if k == 2 else (0, "half"))
+
+
+@_needs_sc
+def chk_s12_return16(seq, final, sc):
+    if not _keys(seq, "voice"):
+        return 0, "none"
+    return (1, "ok") if final.get("on") == 1 and final.get("ch") == 16 else (0, "no_return")
+
+
+@_needs_sc
+def _hint_s12(h, seq, final, sc):
+    e = _exp(sc)
+    if final.get("on") == 0:
+        return h.get("power", "")
+    if _distress_any(seq):
+        return h.get("distress_wrong", "")
+    if _first(seq, "selftest") is None:
+        return h.get("start", "")
+    if _first(seq, "ship_data") is None:
+        return h.get("shipdata", "")
+    allt = _tests(seq)
+    good = _tests(seq, e["mmsi"])
+    if not allt:
+        return h.get("test", "")
+    if not good:
+        return h.get("wrong_station", "")
+    a = _keys(seq, "able")
+    if not a:
+        if e.get("branch") == "B2" and len(good) < 2 and seq[-1][0] != "test_sent":
+            return h.get("retry", "")
+        return h.get("wait_ack", "")
+    q = _keys(seq, "voice")
+    wch = e["work_channel"]
+    if not q:
+        if final.get("ch") != wch:
+            return h.get("go_work", "")
+        if not _tx_after(seq, a[0], wch):
+            return h.get("message", "")
+        return h.get("wait_reply", "")
+    if not _tx_after(seq, q[0], wch):
+        return h.get("reply", "")
+    if _first(seq, "journal_entry") is None:
+        return h.get("journal", "")
+    if final.get("ch") != 16:
+        return h.get("return16", "")
+    return h.get("done", "")
+
+
+# ---------- S10
+def _s10_offs(seq, ch):
+    return [i for i, (c, d) in enumerate(seq) if c == "ptt_off" and d.get("ch") == ch]
+
+
+def _s10_order(e):
+    return ["noisy", "clear", "final"] if e.get("need", 1) == 1 else ["noisy", "noisy2", "clear", "final"]
+
+
+def _s10_stage(seq, e):
+    """Сколько ответов судна уже получено (по ключам noisy/noisy2/clear/final)."""
+    return len(_keys(seq, "noisy", "noisy2", "clear", "final"))
+
+
+def _next_weak(sc, seq):
+    e = _exp(sc)
+    order = _s10_order(e)
+    r = _s10_stage(seq, e)
+    n = len(_s10_offs(seq, e["work_channel"]))
+    if r < len(order) and n > r:
+        k = order[r]
+        sh = e["shore"]
+        return {"ch": e["work_channel"], "from": e["callee"], "text": sh[k], "ru": sh.get(k + "_ru", ""), "key": k}
+    return None
+
+
+@_needs_sc
+def chk_s10_ch(seq, final, sc):
+    v = _voices(seq)
+    if not v:
+        return 0, "none"
+    w = _exp(sc)["work_channel"]
+    return (1, "ok") if v[0][1] == w else ((0.5, "ok") if any(c == w for _i, c in v) else (0, "wrong"))
+
+
+def chk_s10_adj(seq, final):
+    return (1, "ok") if _first(seq, "rx_adj") is not None else (0, "none")
+
+
+@_needs_sc
+def chk_s10_low(seq, final, sc):
+    w = _exp(sc)["work_channel"]
+    on = [i for i, c in _voices(seq) if c == w]
+    if not on:
+        return 0, "none"
+    return (1, "ok") if (seq[on[0]][1].get("st") or {}).get("hi") == 0 else (0, "high")
+
+
+@_needs_sc
+def chk_s10_req(seq, final, sc):
+    if _keys(seq, "clear"):
+        return 1, "ok"
+    return (0.5, "half") if _keys(seq, "noisy2") else (0, "none")
+
+
+@_needs_sc
+def chk_s10_conf(seq, final, sc):
+    c = _keys(seq, "clear")
+    if not c:
+        return 0, "not_reached"
+    if _keys(seq, "final"):
+        return 1, "ok"
+    return (0.5, "half") if _tx_after(seq, c[0], _exp(sc)["work_channel"]) else (0, "none")
+
+
+@_needs_sc
+def chk_s10_return16(seq, final, sc):
+    if not _keys(seq, "final"):
+        return 0, "none"
+    return (1, "ok") if final.get("on") == 1 and final.get("ch") == 16 else (0, "no_return")
+
+
+@_needs_sc
+def _hint_s10(h, seq, final, sc):
+    e = _exp(sc)
+    w = e["work_channel"]
+    if final.get("on") == 0:
+        return h.get("power", "")
+    if _distress_any(seq):
+        return h.get("distress_wrong", "")
+    r = _s10_stage(seq, e)
+    order = _s10_order(e)
+    txs = [i for i, c in _voices(seq) if c == w]
+    if r == 0:
+        if not txs:
+            return h.get("start", "").replace("{ch}", str(w)) if final.get("ch") != w else h.get("call", "")
+        return h.get("wait_msg", "")
+    last = order[r - 1]
+    n = len(_s10_offs(seq, w))
+    if n > r and r < len(order):
+        return h.get("wait_final" if last == "clear" else "wait_msg", "")
+    if last in ("noisy", "noisy2"):
+        if _first(seq, "rx_adj") is None:
+            return h.get("adjust", "")
+        return h.get("request" if last == "noisy" else "request2", "")
+    if last == "clear":
+        return h.get("confirm", "")
+    if final.get("ch") != 16:
+        return h.get("return16", "")
+    return h.get("done", "")
+
+
+CHECKS.update({
+    "s12_self": chk_s12_self, "s12_ship": chk_s12_ship, "s12_test": chk_s12_test, "s12_order": chk_s12_order,
+    "s12_retry": chk_s12_retry, "s12_wait": chk_s12_wait, "s12_chan": chk_s12_chan, "s12_journal": chk_s12_journal,
+    "s12_return16": chk_s12_return16,
+    "s10_ch": chk_s10_ch, "s10_adj": chk_s10_adj, "s10_low": chk_s10_low, "s10_req": chk_s10_req,
+    "s10_conf": chk_s10_conf, "s10_return16": chk_s10_return16,
+})
+HINTERS.update({"S12": _hint_s12, "S10": _hint_s10})
+
+
+# критические ошибки «сообщение не передано на назначенном канале» (ТЗ п. 4.9.2) для S02, S12, S10
+@_needs_sc
+def crit_s02_ch_uncorrected(seq, final, sc):
+    i, ch = _ind_able(seq)
+    if i is None:
+        return False
+    tx = _ind_txs(seq, i)
+    return bool(tx) and not any(c == ch for _j, c in tx)
+
+
+@_needs_sc
+def crit_s12_ch_uncorrected(seq, final, sc):
+    a = _keys(seq, "able")
+    if not a:
+        return False
+    w = _exp(sc)["work_channel"]
+    tx = _tx_after(seq, a[0])
+    return bool(tx) and not any(seq[j][1].get("ch") == w for j in tx)
+
+
+@_needs_sc
+def crit_s10_ch_uncorrected(seq, final, sc):
+    w = _exp(sc)["work_channel"]
+    v = _voices(seq)
+    return bool(v) and not any(c == w for _j, c in v)
+
+
+CRITICAL_CHECKS.update({"s02_ch_uncorrected": crit_s02_ch_uncorrected, "s12_ch_uncorrected": crit_s12_ch_uncorrected,
+                        "s10_ch_uncorrected": crit_s10_ch_uncorrected})
+
+
+# ---- S13: дисциплина радиообмена при бедствии ("variant_style": "mayday_relay")
+def _apply_s13(sc, d_id, d, b_id, b):
+    sc = _apply_dialog(sc, d_id, d, b_id, b)
+    p = d.get("parameters", {})
+
+    def sub(text):
+        return (
+            text.replace("{ship}", p.get("ship_name", ""))
+            .replace("{callsign}", d.get("callsign", ""))
+            .replace("{distress_ship}", d.get("distress_ship", ""))
+            .replace("{scene_ch}", str(d.get("scene_channel", 6)))
+        )
+
+    sc["hints"] = {k: sub(v) for k, v in sc["hints"].items()}
+    e = sc["expect"]
+    e.update(
+        style="mayday_relay",
+        scene_channel=d.get("scene_channel", 6),
+        distress_ship=d.get("distress_ship", ""),
+    )
+    for st in e["dialog"]:
+        st["ch"] = e["scene_channel"] if st.get("ch") == "scene" else st.get("ch", 16)
+        st["text"] = sub(st["text"])
+        st["ru"] = sub(st["ru"])
+    return sc
+
+
+def _next_s13(sc, seq):
+    e = _exp(sc)
+    fired = [i for i, (c, _d) in enumerate(seq) if c == "shore_query"]
+    steps = e.get("dialog", [])
+    if len(fired) >= len(steps):
+        return None
+    st = steps[len(fired)]
+    start = fired[-1] if fired else -1
+    offs = [j for j, (c, d) in enumerate(seq) if j > start and c == "ptt_off" and d.get("ch") == st["ch"]]
+    if len(offs) < st.get("voice_n", 1):
+        return None
+    return {"ch": st["ch"], "from": e.get("distress_ship", ""), "text": st["text"], "ru": st.get("ru", "")}
+
+
+def _s13_tx16(seq):
+    return [t for t in _tx_list(seq, {}) if t["ch"] == 16]
+
+
+def chk_s13_received_mayday(seq, final):
+    tx16 = _s13_tx16(seq)
+    if not tx16:
+        return 0, "none"
+    return (1, "ok") if final.get("on") == 1 else (0, "none")
+
+
+def chk_s13_seelonce_discipline(seq, final):
+    tx16 = _s13_tx16(seq)
+    if not tx16:
+        return 0, "none"
+    if any(c in ("urgency_sent", "safety_sent") for c, _ in seq):
+        return 0.5, "interrupted"
+    return 1, "ok"
+
+
+@_needs_sc
+def chk_s13_on_scene_ch6(seq, final, sc):
+    w = _exp(sc).get("scene_channel", 6)
+    tx = _tx_list(seq, sc)
+    if not tx:
+        return 0, "none"
+    if any(t["ch"] == w for t in tx):
+        return 1, "ok"
+    return 0, "wrong_channel"
+
+
+@_needs_sc
+def chk_s13_dw_on_6(seq, final, sc):
+    w = _exp(sc).get("scene_channel", 6)
+    on_w = [t for t in _tx_list(seq, sc) if t["ch"] == w]
+    if not on_w:
+        return 0, "not_reached"
+    dw_used = any(bool((seq[t["on"]][1].get("st") or {}).get("dw")) for t in on_w) or bool(final.get("dw"))
+    return (1, "ok") if dw_used else (0, "off")
+
+
+def chk_s13_watch_16(seq, final):
+    if not _voices(seq):
+        return 0, "not_reached"
+    return (1, "ok") if final.get("on") == 1 and final.get("ch") == 16 else (0, "left")
+
+
+def chk_s13_no_unauth_dsc(seq, final):
+    if _distress_any(seq):
+        return 0, "sent"
+    return (1, "ok") if _voices(seq) else (0, "none")
+
+
+@_needs_sc
+def crit_s13_unauth_command(seq, final, sc):
+    return _exp(sc).get("branch") == "B1" and final.get("ch") not in (None, 16) and bool(_voices(seq))
+
+
+@_needs_sc
+def crit_s13_ch6_uncorrected(seq, final, sc):
+    if _exp(sc).get("branch") != "B2":
+        return False
+    w = _exp(sc).get("scene_channel", 6)
+    v = _voices(seq)
+    return bool(v) and not any(ch == w for _j, ch in v)
+
+
+@_needs_sc
+def _hint_s13(h, seq, final, sc):
+    e = _exp(sc)
+    if final.get("on") == 0:
+        return h.get("power", "")
+    if _distress_any(seq):
+        return h.get("distress_wrong", "")
+    v = _voices(seq)
+    if not v:
+        return h.get("listen16", "") if final.get("ch") != 16 else h.get("ack16", "")
+    if e.get("branch") == "B2":
+        w = e.get("scene_channel", 6)
+        if final.get("ch") != w and not any(ch == w for _j, ch in v):
+            return h.get("go6", "")
+        if not final.get("dw"):
+            return h.get("dw6", "")
+        if not any(ch == w for _j, ch in v):
+            return h.get("work6", "")
+    if final.get("ch") != 16:
+        return h.get("return16", "")
+    return h.get("done", "")
+
+
+
+def _apply_s14(sc, d_id, d, b_id, b):
+    sc = _apply_dialog(sc, d_id, d, b_id, b)
+    p = d.get("parameters", {})
+
+    def sub(text):
+        return (
+            text.replace("{ship}", p.get("ship_name", ""))
+            .replace("{callsign}", d.get("callsign", ""))
+            .replace("{target}", d.get("target_ship", ""))
+            .replace("{target_cs}", d.get("target_callsign", ""))
+        )
+
+    sc["hints"] = {k: sub(v) for k, v in sc["hints"].items()}
+    e = sc["expect"]
+    e.update(
+        style="bridge_to_bridge",
+        work_channel=d.get("work_channel", 13),
+        target_ship=d.get("target_ship", ""),
+        coast_station=d.get("target_ship", ""),
+    )
+    for st in e["dialog"]:
+        st["ch"] = e["work_channel"]
+        st["text"] = sub(st["text"])
+        st["ru"] = sub(st["ru"])
+    return sc
+
+
+def _next_s14(sc, seq):
+    e = _exp(sc)
+    w = e.get("work_channel", 13)
+    fired = [i for i, (c, _d) in enumerate(seq) if c == "shore_query"]
+    steps = e.get("dialog", [])
+    if len(fired) >= len(steps):
+        return None
+    start = fired[-1] if fired else -1
+    offs = [j for j, (c, d) in enumerate(seq) if j > start and c == "ptt_off" and d.get("ch") == w]
+    if not offs:
+        return None
+    st = steps[len(fired)]
+    return {"ch": w, "from": e.get("target_ship", ""), "text": st["text"], "ru": st.get("ru", "")}
+
+
+@_needs_sc
+def chk_s14_first_ptt_on_13(seq, final, sc):
+    w = _exp(sc).get("work_channel", 13)
+    tx = _tx_list(seq, sc)
+    if not tx:
+        return 0, "none"
+    if tx[0]["ch"] == w:
+        return 1, "ok"
+    return (0.5, "corrected") if any(t["ch"] == w for t in tx) else (0, "wrong_channel")
+
+
+@_needs_sc
+def chk_s14_dw(seq, final, sc):
+    w = _exp(sc).get("work_channel", 13)
+    on_w = [t for t in _tx_list(seq, sc) if t["ch"] == w]
+    if not on_w:
+        return 0, "not_reached"
+    dw_used = any(bool((seq[t["on"]][1].get("st") or {}).get("dw")) for t in on_w) or bool(final.get("dw"))
+    return (1, "ok") if dw_used else (0, "off")
+
+
+@_needs_sc
+def chk_s14_low_power(seq, final, sc):
+    w = _exp(sc).get("work_channel", 13)
+    on_w = [t for t in _tx_list(seq, sc) if t["ch"] == w]
+    if not on_w:
+        return 0, "none"
+    low_used = any((seq[t["on"]][1].get("st") or {}).get("hi") == 0 for t in on_w)
+    return (1, "ok") if low_used else (0, "high")
+
+
+@_needs_sc
+def chk_s14_contact_13(seq, final, sc):
+    w = _exp(sc).get("work_channel", 13)
+    has_tx13 = any(t["ch"] == w for t in _tx_list(seq, sc))
+    has_reply = any(c == "shore_query" and d.get("ch") == w for c, d in seq)
+    return (1, "ok") if (has_tx13 and has_reply) else (0, "none")
+
+
+@_needs_sc
+def chk_s14_traffic_exchange(seq, final, sc):
+    w = _exp(sc).get("work_channel", 13)
+    qs = [i for i, (c, d) in enumerate(seq) if c == "shore_query" and d.get("ch") == w]
+    if not qs:
+        return 0, "none"
+    tx_after = [t for t in _tx_list(seq, sc) if t["ch"] == w and t["on"] > qs[0]]
+    return (1, "ok") if tx_after else (0, "incomplete")
+
+
+@_needs_sc
+def chk_s14_clarify_repeat(seq, final, sc):
+    w = _exp(sc).get("work_channel", 13)
+    qs = [i for i, (c, d) in enumerate(seq) if c == "shore_query" and d.get("ch") == w]
+    if len(qs) < 2:
+        return 0, "none"
+    tx_after_unclear = [t for t in _tx_list(seq, sc) if t["ch"] == w and t["on"] > qs[1]]
+    return (1, "ok") if tx_after_unclear else (0, "incomplete")
+
+
+def chk_s14_watch_16(seq, final):
+    if not _voices(seq):
+        return 0, "left"
+    return (1, "ok") if final.get("on") == 1 and final.get("ch") == 16 else (0, "left")
+
+
+@_needs_sc
+def crit_s14_channel_uncorrected(seq, final, sc):
+    w = _exp(sc).get("work_channel", 13)
+    tx = _tx_list(seq, sc)
+    return bool(tx) and not any(t["ch"] == w for t in tx)
+
+
+@_needs_sc
+def _hint_s14(h, seq, final, sc):
+    e = _exp(sc)
+    w = e.get("work_channel", 13)
+    if final.get("on") == 0:
+        return h.get("power", "")
+    if _distress_any(seq):
+        return h.get("distress_wrong", "")
+    if final.get("ch") != w and not any(t["ch"] == w for t in _tx_list(seq, sc)):
+        return h.get("go13", "")
+    if not final.get("dw"):
+        return h.get("dw", "")
+    if (final.get("hi", 1) != 0) and not any((seq[t["on"]][1].get("st") or {}).get("hi") == 0 for t in _tx_list(seq, sc)):
+        return h.get("low_power", "")
+    qs = [i for i, (c, d) in enumerate(seq) if c == "shore_query" and d.get("ch") == w]
+    if not qs:
+        return h.get("call13", "")
+    if e.get("branch") == "B2" and len(qs) >= 2 and not any(t["on"] > qs[1] for t in _tx_list(seq, sc) if t["ch"] == w):
+        return h.get("repeat", "")
+    if not any(t["on"] > qs[-1] for t in _tx_list(seq, sc) if t["ch"] == w):
+        return h.get("info", "") if e.get("branch") == "B1" else h.get("confirm", "")
+    if final.get("ch") != 16:
+        return h.get("return16", "")
+    return h.get("done", "")
+
+
+
+_orig_next_incoming = next_incoming
+
+
+def next_incoming(scenario, events):
+    st = (scenario.get("expect") or {}).get("style")
+    if st == "mayday_relay":
+        return _next_s13(scenario, _seq(events))
+    if st == "bridge_to_bridge":
+        return _next_s14(scenario, _seq(events))
+    return _orig_next_incoming(scenario, events)
+
+
+CHECKS.update({
+    "s13_received_mayday": chk_s13_received_mayday,
+    "s13_seelonce_discipline": chk_s13_seelonce_discipline,
+    "s13_on_scene_ch6": chk_s13_on_scene_ch6,
+    "s13_dw_on_6": chk_s13_dw_on_6,
+    "s13_watch_16": chk_s13_watch_16,
+    "s13_no_unauth_dsc": chk_s13_no_unauth_dsc,
+    "s14_first_ptt_on_13": chk_s14_first_ptt_on_13,
+    "s14_dw": chk_s14_dw,
+    "s14_low_power": chk_s14_low_power,
+    "s14_contact_13": chk_s14_contact_13,
+    "s14_traffic_exchange": chk_s14_traffic_exchange,
+    "s14_clarify_repeat": chk_s14_clarify_repeat,
+    "s14_watch_16": chk_s14_watch_16,
+})
+
+CRITICAL_CHECKS.update({
+    "s13_unauth_command": crit_s13_unauth_command,
+    "s13_ch6_uncorrected": crit_s13_ch6_uncorrected,
+    "s14_channel_uncorrected": crit_s14_channel_uncorrected,
+})
+
+HINTERS.update({
+    "S13": _hint_s13,
+    "S14": _hint_s14,
+})
