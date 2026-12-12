@@ -1,5 +1,0 @@
-fastapi
-uvicorn
-faster-whisper
-av<19
-reportlab
