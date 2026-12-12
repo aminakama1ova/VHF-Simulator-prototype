@@ -1,0 +1,466 @@
+{
+ "scenario_id": "S13",
+ "group": "A",
+ "title": "S13 · Дисциплина радиообмена при бедствии",
+ "version": "0.2-draft",
+ "variant_style": "distress_discipline",
+ "status_note": "ЧЕРНОВИК по ТЗ п. 4.7.2 (S13), VHF13, PROC02, SC03, SC06, п. 4.9. Из ТЗ взяты: роль помогающего судна или явно назначенного координатора; голосовое подтверждение RECEIVED MAYDAY; выполнение указания SEELONCE MAYDAY; приём и понимание SEELONCE FEENEE; запрет команд управления без полномочий; ветвь с назначением канала 6 для связи на месте операции; исключение PRUDONCE; группы баллов 20/25/30/15/10; критические ошибки по п. 4.9.2. ОТ СЕБЯ: суда, позывные, MMSI, координаты, тексты реплик берега/координатора, тексты подсказок, баллы внутри групп, коды проверок s13_*. Всё утверждает морской методист; позывные и MMSI проверить по ITU MARS (DSC11). Версия 0.2 (сборка 15.2, ОТ СЕБЯ): реплики идут по шагам — MAYDAY судна в бедствии звучит сразу, SEELONCE MAYDAY после подтверждения RECEIVED MAYDAY, SEELONCE FEENEE и назначение канала 6 — сами через заданное время тишины (wait_s); в ветви 2 добавлена ответная реплика с места операции на канале 6; критическая «несанкционированная команда» проверяется по речи (помогающее судно объявляет ALL STATIONS ... SEELONCE), а не по кнопкам; в наборе 3 слушатель — назначенный OSC, ему передача на 16 в режиме радиомолчания разрешена и ожидается. Интервалы 20/8/15 с — ОТ СЕБЯ.",
+ "learning_goal": "Соблюдать дисциплину радиообмена при бедствии на канале 16: корректно подтверждать принятый MAYDAY (RECEIVED MAYDAY), выполнять режим радиомолчания (SEELONCE MAYDAY), не подавать несанкционированных команд управления, переходить на назначенный канал 6 для связи на месте операции и возобновлять обычную работу только после SEELONCE FEENEE.",
+ "datasets": {
+  "D1": {
+   "label": "помогающее судно, TRAINING STAR — пожар на судне CASPIAN SPIRIT",
+   "role_type": "assisting_ship",
+   "distress_ship": "CASPIAN SPIRIT",
+   "distress_callsign": "UOBM",
+   "distress_mmsi": "436102315",
+   "work_channel": 6,
+   "callsign": "UNTA",
+   "callsign_phonetic": "UNIFORM NOVEMBER TANGO ALFA",
+   "condition": "Вы — радиооператор учебного судна TRAINING STAR (позывной UNTA, MMSI 436100412). Ваше судно находится в 12 милях от теплохода CASPIAN SPIRIT (MMSI 436102315), подавшего сигнал бедствия (пожар на борту, координаты 43°25,0′ N 051°05,0′ E). Береговая станция AKTAY RESCUE (RCC) приняла вызов и руководит обменом. Станция включена на канале 16. Подтвердите приём сигнала бедствия (RECEIVED MAYDAY), соблюдайте режим радиомолчания при команде SEELONCE MAYDAY и корректно отреагируйте на окончание режима бедствия (SEELONCE FEENEE).",
+   "parameters": {
+    "ship_name": "TRAINING STAR",
+    "callsign": "UNTA (UNIFORM NOVEMBER TANGO ALFA), учебный",
+    "mmsi": "436100412 (учебный)",
+    "position_text": "43°14,0′ N 051°08,0′ E",
+    "position_display": "43°14.0′N 051°08.0′E",
+    "time_utc": "10:20",
+    "people_on_board": 14,
+    "coast_station": "AKTAY RESCUE (MMSI 004369001)",
+    "distress_vessel": "CASPIAN SPIRIT (MMSI 436102315, 43°25,0′ N 051°05,0′ E)",
+    "call_channel": "16",
+    "on_scene_channel": "6",
+    "task_message": "подтвердить приём MAYDAY, соблюдать SEELONCE MAYDAY, дождаться SEELONCE FEENEE"
+   },
+   "shore": {
+    "distress_call": "MAYDAY, MAYDAY, MAYDAY. This is CASPIAN SPIRIT, MMSI 436102315. Position 43 degrees 25 minutes North 051 degrees 05 minutes East. Fire in engine room, require immediate assistance. Over.",
+    "distress_call_ru": "MAYDAY от CASPIAN SPIRIT (пожар в машинном отделении, требуется немедленная помощь).",
+    "seelonce": "MAYDAY. All stations, this is AKTAY RESCUE. SEELONCE MAYDAY. Maintain radio silence on channel one six. Over.",
+    "seelonce_ru": "AKTAY RESCUE объявляет SEELONCE MAYDAY — соблюдайте радиомолчание на канале 16.",
+    "assign_ch6": "MAYDAY. TRAINING STAR, this is AKTAY RESCUE. Proceed to distress position and switch to channel zero six for on-scene SAR communications. Maintain listening watch on channel one six. Over.",
+    "assign_ch6_ru": "AKTAY RESCUE назначает канал 6 для связи на месте спасательной операции (при сохранении наблюдения на 16).",
+    "feenee": "MAYDAY. All stations, this is AKTAY RESCUE. CASPIAN SPIRIT distress traffic ended. SEELONCE FEENEE. Out.",
+    "feenee_ru": "AKTAY RESCUE объявляет SEELONCE FEENEE — аварийный радиообмен завершён.",
+    "scene_reply": "TRAINING STAR, this is CASPIAN SPIRIT on channel zero six. Fire in engine room not under control, all crew mustered on deck. Request you stand by on my starboard side. Over.",
+    "scene_reply_ru": "CASPIAN SPIRIT на канале 6: пожар не локализован, экипаж собран на палубе, просит держаться у правого борта."
+   },
+   "scene_channel": 6
+  },
+  "D2": {
+   "label": "помогающее судно, TRAINING ORDA — потеря хода и течь на судне TULPAR",
+   "role_type": "assisting_ship",
+   "distress_ship": "TULPAR",
+   "distress_callsign": "UPKD",
+   "distress_mmsi": "436102840",
+   "work_channel": 6,
+   "callsign": "UPZK",
+   "callsign_phonetic": "UNIFORM PAPA ZULU KILO",
+   "condition": "Вы — радиооператор учебного судна TRAINING ORDA (позывной UPZK, MMSI 436100979). В 8 милях от вас судно TULPAR (MMSI 436102840) передало MAYDAY из-за поступления воды в трюм в точке 44°10,0′ N 050°55,0′ E. Координацию ведёт BAUTINO RESCUE (RCC). Подтвердите приём сигнала бедствия, соблюдайте режим SEELONCE MAYDAY, при назначении перейдите на канал 6 для связи на месте операции и дождитесь SEELONCE FEENEE.",
+   "parameters": {
+    "ship_name": "TRAINING ORDA",
+    "callsign": "UPZK (UNIFORM PAPA ZULU KILO), учебный",
+    "mmsi": "436100979 (учебный)",
+    "position_text": "44°03,0′ N 050°59,0′ E",
+    "position_display": "44°03.0′N 050°59.0′E",
+    "time_utc": "14:05",
+    "people_on_board": 11,
+    "coast_station": "BAUTINO RESCUE (MMSI 004369005)",
+    "distress_vessel": "TULPAR (MMSI 436102840, 44°10,0′ N 050°55,0′ E)",
+    "call_channel": "16",
+    "on_scene_channel": "6",
+    "task_message": "подтвердить приём MAYDAY, соблюдать SEELONCE MAYDAY, при назначении работать на CH06"
+   },
+   "shore": {
+    "distress_call": "MAYDAY, MAYDAY, MAYDAY. This is TULPAR, MMSI 436102840. Position 44 degrees 10 minutes North 050 degrees 55 minutes East. Flooding, require immediate assistance. Over.",
+    "distress_call_ru": "MAYDAY от TULPAR (поступление воды, требуется немедленная помощь).",
+    "seelonce": "MAYDAY. All stations, this is BAUTINO RESCUE. SEELONCE MAYDAY. Out.",
+    "seelonce_ru": "BAUTINO RESCUE объявляет SEELONCE MAYDAY — радиомолчание на канале 16.",
+    "assign_ch6": "MAYDAY. TRAINING ORDA, this is BAUTINO RESCUE. Use channel zero six for on-scene coordination with rescue boat and aircraft. Keep watch on channel one six. Over.",
+    "assign_ch6_ru": "BAUTINO RESCUE назначает канал 6 для координации на месте операции.",
+    "feenee": "MAYDAY. All stations, this is BAUTINO RESCUE. TULPAR situation under control. SEELONCE FEENEE. Out.",
+    "feenee_ru": "BAUTINO RESCUE объявляет SEELONCE FEENEE — режим радиомолчания снят.",
+    "scene_reply": "TRAINING ORDA, this is TULPAR on channel zero six. Pumps working, water level stable for now. Request you stand by close to us. Over.",
+    "scene_reply_ru": "TULPAR на канале 6: насосы работают, уровень воды пока стабилен, просит держаться рядом."
+   },
+   "scene_channel": 6
+  },
+  "D3": {
+   "label": "назначенный координатор на месте (OSC), TRAINING AKKU — человек за бортом на SARYARKA",
+   "role_type": "on_scene_coordinator",
+   "distress_ship": "SARYARKA",
+   "distress_callsign": "UQML",
+   "distress_mmsi": "436103112",
+   "work_channel": 6,
+   "callsign": "UNXJ",
+   "callsign_phonetic": "UNIFORM NOVEMBER XRAY JULIETT",
+   "condition": "Вы — радиооператор учебного судна TRAINING AKKU (позывной UNXJ, MMSI 436101203). Береговая станция KURIK RESCUE (RCC) официально назначила ваше судно координатором на месте операции (OSC) по поиску человека за бортом с судна SARYARKA (MMSI 436103112, координаты 43°08,0′ N 051°18,0′ E). Подтвердите приём MAYDAY, при необходимости наведите дисциплину радиообмена (SEELONCE MAYDAY), организуйте связь на канале 6 с сохранением наблюдения на 16 и завершите обмен по команде SEELONCE FEENEE.",
+   "parameters": {
+    "ship_name": "TRAINING AKKU",
+    "callsign": "UNXJ (UNIFORM NOVEMBER XRAY JULIETT), учебный",
+    "mmsi": "436101203 (учебный)",
+    "position_text": "43°09,5′ N 051°16,0′ E",
+    "position_display": "43°09.5′N 051°16.0′E",
+    "time_utc": "07:50",
+    "people_on_board": 15,
+    "coast_station": "KURIK RESCUE (MMSI 004369006)",
+    "distress_vessel": "SARYARKA (MMSI 436103112, 43°08,0′ N 051°18,0′ E)",
+    "call_channel": "16",
+    "on_scene_channel": "6",
+    "task_message": "подтвердить MAYDAY, обеспечить радиомолчание и обмен на CH06 в роли OSC"
+   },
+   "shore": {
+    "distress_call": "MAYDAY, MAYDAY, MAYDAY. This is SARYARKA, MMSI 436103112. Position 43 degrees 08 minutes North 051 degrees 18 minutes East. Man overboard, require immediate assistance. Over.",
+    "distress_call_ru": "MAYDAY от SARYARKA (человек за бортом).",
+    "seelonce": "MAYDAY. TRAINING AKKU, this is KURIK RESCUE. You are appointed On-Scene Coordinator. Enforce SEELONCE MAYDAY on channel one six. Over.",
+    "seelonce_ru": "KURIK RESCUE подтверждает полномочия OSC для TRAINING AKKU и поручает поддерживать SEELONCE MAYDAY.",
+    "assign_ch6": "MAYDAY. TRAINING AKKU, this is KURIK RESCUE. Shift on-scene SAR traffic to channel zero six, keep watch on channel one six. Over.",
+    "assign_ch6_ru": "KURIK RESCUE поручает перевести связь на месте операции на канал 6.",
+    "feenee": "MAYDAY. All stations, this is KURIK RESCUE. Person recovered. SEELONCE FEENEE. Out.",
+    "feenee_ru": "KURIK RESCUE объявляет SEELONCE FEENEE — поиск успешно завершён.",
+    "scene_reply": "TRAINING AKKU, this is SARYARKA on channel zero six. Person in water wearing lifejacket, last seen five minutes ago drifting south. Over.",
+    "scene_reply_ru": "SARYARKA на канале 6: человек в воде в спасательном жилете, видели 5 минут назад, дрейф к югу."
+   },
+   "scene_channel": 6
+  }
+ },
+ "branches": {
+  "B1": {
+   "label": "ветвь 1: соблюдение режима радиомолчания на канале 16",
+   "anchor": "ack_mayday",
+   "initial_state": {
+    "power": "on",
+    "channel": 16,
+    "gnss": "ok",
+    "scan": "off",
+    "dw": "off"
+   },
+   "condition_tail": "",
+   "hints": {
+    "power": "Станция выключена. Включите её кнопкой PWR и оставайтесь на канале 16.",
+    "go16": "Приём и подтверждение бедствия ведутся на канале 16. Перейдите на канал 16.",
+    "ack_mayday": "Принят MAYDAY на канале 16. Удерживайте PTT и передайте подтверждение: MAYDAY, название судна в бедствии, THIS IS {ship}, RECEIVED MAYDAY.",
+    "seelonce": "Объявлен режим SEELONCE MAYDAY. Не выходите в эфир на канале 16 без аварийной необходимости и не отдавайте команд управления без полномочий.",
+    "feenee": "Объявлено SEELONCE FEENEE — аварийный радиообмен завершён. Подтвердите приём или сохраняйте наблюдение на канале 16.",
+    "done": "Режим бедствия завершён, станция на канале 16. Нажмите «Завершить».",
+    "listen": "Слушайте канал 16: сейчас будет принят сигнал бедствия.",
+    "distress_wrong": "Ваше судно не в бедствии: собственный DISTRESS или DSC-ретрансляцию здесь не подают. Подтверждайте голосом на канале 16.",
+    "wait": "Подтверждение передано. Слушайте канал 16 и ждите указаний координатора (RCC).",
+    "seelonce_osc": "Вы назначены координатором на месте (OSC): подтвердите полномочия координатору и объявите на канале 16 ALL STATIONS ... SEELONCE MAYDAY (PTT).",
+    "return16": "Объявлено SEELONCE FEENEE. Вернитесь на канал 16 и нажмите «Завершить»."
+   },
+   "rubric": [
+    {
+     "id": "watch16_start",
+     "group": "Подготовка и управление станцией",
+     "title": "Станция включена и ведётся наблюдение на канале 16",
+     "points": 8,
+     "check": "first_ptt_on_16",
+     "notes": {
+      "ok": "Работа начата на канале 16.",
+      "none": "Голосовой подтверждающий обмен на канале 16 не выполнялся.",
+      "wrong_channel": "Передачи на канале 16 не было."
+     }
+    },
+    {
+     "id": "ptt",
+     "group": "Подготовка и управление станцией",
+     "title": "Управление PTT (без передачи голоса на канале 70)",
+     "points": 6,
+     "check": "ptt_control_any",
+     "notes": {
+      "ok": "PTT использован корректно, канал 70 не занимался голосом.",
+      "half": "Была попытка передачи голосом на канале 70.",
+      "none": "PTT не использовался."
+     }
+    },
+    {
+     "id": "no_unauth_dsc",
+     "group": "Подготовка и управление станцией",
+     "title": "Отсутствие самовольной DSC-ретрансляции или ложного DISTRESS",
+     "points": 6,
+     "check": "s13_no_unauth_dsc",
+     "notes": {
+      "ok": "Самовольных DSC-вызовов бедствия/ретрансляции не отправлялось.",
+      "sent": "Отправлен несанкционированный DSC-вызов бедствия.",
+      "none": "Голосовых передач не было: участие в аварийном обмене не подтверждено."
+     }
+    },
+    {
+     "id": "ack_received",
+     "group": "Процедура и последовательность",
+     "title": "Подтверждён приём сигнала бедствия (RECEIVED MAYDAY)",
+     "points": 10,
+     "check": "s13_received_mayday",
+     "notes": {
+      "ok": "Голосовое подтверждение RECEIVED MAYDAY передано на канале 16.",
+      "none": "Подтверждение RECEIVED MAYDAY не передано."
+     }
+    },
+    {
+     "id": "seelonce_obeyed",
+     "group": "Процедура и последовательность",
+     "title": "Соблюдён режим радиомолчания (SEELONCE MAYDAY) до SEELONCE FEENEE",
+     "points": 10,
+     "check": "s13_seelonce_discipline",
+     "notes": {
+      "ok": "Во время действия SEELONCE MAYDAY посторонние передачи не велись.",
+      "violated": "Нарушен режим SEELONCE MAYDAY: передача на канале 16 без вызова координатора до SEELONCE FEENEE.",
+      "none": "Режим SEELONCE MAYDAY не объявлялся: до этого шага не дошли.",
+      "early": "Упражнение завершено до SEELONCE FEENEE: соблюдение режима до конца не подтверждено.",
+      "osc_silent": "Вы — назначенный OSC, но режим радиомолчания на канале 16 не поддержан (передачи не было)."
+     }
+    },
+    {
+     "id": "watch16_end",
+     "group": "Процедура и последовательность",
+     "title": "Непрерывное наблюдение на канале 16 до конца сценария",
+     "points": 5,
+     "check": "s13_watch_16",
+     "notes": {
+      "ok": "Наблюдение на канале 16 сохранено до завершения.",
+      "left": "К моменту завершения станция выключена или уведена с канала 16.",
+      "not_reached": "Голосовых передач не было."
+     }
+    }
+   ],
+   "critical_rules": [
+    {
+     "id": "unauth_dsc_relay",
+     "title": "Недопустимая судовая DSC-ретрансляция или ложный DISTRESS",
+     "check": "distress_instead",
+     "note": "ТЗ п. 4.9.2: недопустимое судовое DSC подтверждение или ретрансляция в заданной ветви."
+    }
+   ],
+   "dialog": [
+    {
+     "ch": 16,
+     "text_key": "distress_call",
+     "from": "distress",
+     "voice_n": 0
+    },
+    {
+     "ch": 16,
+     "text_key": "seelonce",
+     "from": "coast",
+     "voice_n": 1
+    },
+    {
+     "ch": 16,
+     "text_key": "feenee",
+     "from": "coast",
+     "voice_n": 0,
+     "wait_s": 20
+    }
+   ],
+   "voice_critical_note": {
+    "id": "unauth_control_voice",
+    "title": "Несанкционированные команды управления в аварийном радиообмене",
+    "note": "Проверяется по речи (voice_rules, S13-VOICE-CMD): помогающее судно без полномочий объявляет ALL STATIONS ... SEELONCE. ТЗ п. 4.7.2 (S13)."
+   }
+  },
+  "B2": {
+   "label": "ветвь 2: назначение канала 6 для связи на месте операции (SAR)",
+   "anchor": "ack_mayday",
+   "initial_state": {
+    "power": "on",
+    "channel": 16,
+    "gnss": "ok",
+    "scan": "off",
+    "dw": "off"
+   },
+   "condition_tail": " Координатор назначает рабочий канал 6 для связи на месте спасательной операции.",
+   "hints": {
+    "power": "Станция выключена. Включите её кнопкой PWR.",
+    "go16": "Сначала подтвердите приём бедствия на канале 16.",
+    "ack_mayday": "Передайте подтверждение RECEIVED MAYDAY на канале 16 (удерживайте PTT).",
+    "switch_ch6": "Координатор назначил канал 6. Коротко подтвердите ему на 16 (PTT), затем перейдите на канал 6 (CH ▲▼) и включите DW, чтобы слушать 16.",
+    "dw": "Включите двойное наблюдение (DW), чтобы при работе на канале 6 не терять канал 16.",
+    "work_ch6": "Вы на канале 6. Удерживайте PTT и вызовите {distress} для связи на месте операции.",
+    "feenee": "Получено SEELONCE FEENEE. Вернитесь на канал 16 и завершите упражнение.",
+    "done": "Связь на канале 6 выполнена, станция на канале 16. Нажмите «Завершить».",
+    "listen": "Слушайте канал 16: сейчас будет принят сигнал бедствия.",
+    "distress_wrong": "Ваше судно не в бедствии: собственный DISTRESS или DSC-ретрансляцию здесь не подают. Подтверждайте голосом на канале 16.",
+    "wait": "Подтверждение передано. Слушайте канал 16 и ждите указаний координатора (RCC).",
+    "seelonce_osc": "Вы назначены координатором на месте (OSC): подтвердите полномочия координатору и объявите на канале 16 ALL STATIONS ... SEELONCE MAYDAY (PTT).",
+    "seelonce": "Объявлено SEELONCE MAYDAY: на канале 16 не выходите в эфир без вызова координатора. Ждите указаний.",
+    "wait_feenee": "Связь на канале 6 установлена. Держите DW (слушаете 16) и ждите SEELONCE FEENEE от координатора."
+   },
+   "rubric": [
+    {
+     "id": "watch16_start",
+     "group": "Подготовка и управление станцией",
+     "title": "Подтверждение бедствия выполнено на канале 16",
+     "points": 7,
+     "check": "first_ptt_on_16",
+     "notes": {
+      "ok": "Первый обмен выполнен на канале 16.",
+      "none": "Передач на канале 16 не было.",
+      "wrong_channel": "Передачи на канале 16 не было."
+     }
+    },
+    {
+     "id": "ptt",
+     "group": "Подготовка и управление станцией",
+     "title": "Управление PTT",
+     "points": 5,
+     "check": "ptt_control_any",
+     "notes": {
+      "ok": "PTT использован корректно, без попыток голоса на канале 70.",
+      "half": "Была попытка голосовой передачи на канале 70.",
+      "none": "PTT не использовался."
+     }
+    },
+    {
+     "id": "dw_ch6",
+     "group": "Подготовка и управление станцией",
+     "title": "Двойное наблюдение (DW) при переходе на канал 6",
+     "points": 8,
+     "check": "s13_dw_on_6",
+     "notes": {
+      "ok": "При работе на канале 6 включено двойное наблюдение (DW) за каналом 16.",
+      "off": "На канале 6 не включено DW: наблюдение за каналом 16 прервано.",
+      "not_reached": "Переход на канал 6 не выполнен."
+     }
+    },
+    {
+     "id": "ack_received",
+     "group": "Процедура и последовательность",
+     "title": "Подтверждён приём сигнала бедствия (RECEIVED MAYDAY)",
+     "points": 7,
+     "check": "s13_received_mayday",
+     "notes": {
+      "ok": "Подтверждение RECEIVED MAYDAY передано.",
+      "none": "Подтверждение RECEIVED MAYDAY не передано."
+     }
+    },
+    {
+     "id": "seelonce_obeyed",
+     "group": "Процедура и последовательность",
+     "title": "Соблюдён режим SEELONCE MAYDAY (на 16 — только ответ на вызов координатора)",
+     "points": 5,
+     "check": "s13_seelonce_discipline",
+     "notes": {
+      "ok": "Во время действия SEELONCE MAYDAY посторонние передачи не велись.",
+      "violated": "Нарушен режим SEELONCE MAYDAY: передача на канале 16 без вызова координатора до SEELONCE FEENEE.",
+      "none": "Режим SEELONCE MAYDAY не объявлялся: до этого шага не дошли.",
+      "early": "Упражнение завершено до SEELONCE FEENEE: соблюдение режима до конца не подтверждено.",
+      "osc_silent": "Вы — назначенный OSC, но режим радиомолчания на канале 16 не поддержан (передачи не было)."
+     }
+    },
+    {
+     "id": "on_scene_ch6",
+     "group": "Процедура и последовательность",
+     "title": "Переход на назначенный канал 6 и связь на месте операции",
+     "points": 9,
+     "check": "s13_on_scene_ch6",
+     "notes": {
+      "ok": "Выполнен переход на канал 6 и проведён обмен на месте операции.",
+      "wrong_channel": "После назначения канала 6 связь велась на другом рабочем канале.",
+      "none": "Канал 6 не назначался или переход и обмен на канале 6 не выполнены.",
+      "no_reply": "На канал 6 перешли, но обмен с местом операции не состоялся."
+     }
+    },
+    {
+     "id": "watch16_end",
+     "group": "Процедура и последовательность",
+     "title": "Возврат к наблюдению на канале 16 после SEELONCE FEENEE",
+     "points": 4,
+     "check": "s13_watch_16",
+     "notes": {
+      "ok": "После завершения обмена станция возвращена на канал 16.",
+      "left": "К моменту завершения станция осталась не на канале 16.",
+      "not_reached": "Голосовых передач не было."
+     }
+    }
+   ],
+   "critical_rules": [
+    {
+     "id": "wrong_on_scene_channel",
+     "title": "Невыполнение перехода на назначенный канал 6",
+     "check": "s13_ch6_uncorrected",
+     "note": "ТЗ п. 4.9.2: невозможность вести связь на месте операции из-за неверного выбора канала."
+    },
+    {
+     "id": "unauth_dsc_relay",
+     "title": "Недопустимая судовая DSC-ретрансляция или ложный DISTRESS",
+     "check": "distress_instead",
+     "note": "ТЗ п. 4.9.2: недопустимое судовое DSC подтверждение или ретрансляция в заданной ветви."
+    }
+   ],
+   "dialog": [
+    {
+     "ch": 16,
+     "text_key": "distress_call",
+     "from": "distress",
+     "voice_n": 0
+    },
+    {
+     "ch": 16,
+     "text_key": "seelonce",
+     "from": "coast",
+     "voice_n": 1
+    },
+    {
+     "ch": 16,
+     "text_key": "assign_ch6",
+     "from": "coast",
+     "voice_n": 0,
+     "wait_s": 8
+    },
+    {
+     "ch": "scene",
+     "text_key": "scene_reply",
+     "from": "distress",
+     "voice_n": 1
+    },
+    {
+     "ch": 16,
+     "text_key": "feenee",
+     "from": "coast",
+     "voice_n": 0,
+     "wait_s": 15
+    }
+   ],
+   "voice_critical_note": {
+    "id": "unauth_control_voice",
+    "title": "Несанкционированные команды управления в аварийном радиообмене",
+    "note": "Проверяется по речи (voice_rules, S13-VOICE-CMD): помогающее судно без полномочий объявляет ALL STATIONS ... SEELONCE. ТЗ п. 4.7.2 (S13)."
+   }
+  }
+ },
+ "voice_rubric": [
+  {
+   "group": "Полнота и точность информации",
+   "title": "Корректная адресация (станция в бедствии / береговая станция / ALL STATIONS по роли)",
+   "points": 10
+  },
+  {
+   "group": "Полнота и точность информации",
+   "title": "Идентификация собственного судна (название и позывной)",
+   "points": 10
+  },
+  {
+   "group": "Полнота и точность информации",
+   "title": "Указание рабочего канала 6 (в ветви назначения канала на месте операции) или позиции/готовности помощи",
+   "points": 10
+  },
+  {
+   "group": "Фразеология и разборчивость",
+   "title": "Точное применение стандартных терминов: RECEIVED MAYDAY, SEELONCE MAYDAY, SEELONCE FEENEE (без устаревшего PRUDONCE)",
+   "points": 9
+  },
+  {
+   "group": "Фразеология и разборчивость",
+   "title": "Разборчивость речи, структура радиообмена MAYDAY / THIS IS / OVER",
+   "points": 6
+  },
+  {
+   "group": "Взаимодействие с собеседником",
+   "title": "Выполнение указаний координатора/берега и соблюдение дисциплины радиомолчания",
+   "points": 10
+  }
+ ],
+ "sources": [
+  "ТЗ п. 4.7.2 (S13), VHF13, PROC02, SC03, SC06, SIM02, п. 4.9.1–4.9.2",
+  "ITU RR ст. 32, IAMSAR Manual Vol. III (связь на месте операции на CH06), по ссылкам [4], [16] из ТЗ"
+ ]
+}
