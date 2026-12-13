@@ -1,0 +1,465 @@
+{
+ "scenario_id": "S15",
+ "group": "A",
+ "title": "S15 · Голосовой MAYDAY RELAY по указанию RCC",
+ "version": "0.1-draft",
+ "variant_style": "relay_rcc",
+ "status_note": "",
+ "learning_goal": "Выполнить указание RCC передать сообщение о другом судне конкретному адресату на назначенном канале: подтвердить указание, точно передать данные судна в бедствии от своего имени и доложить об исполнении.",
+ "datasets": {
+  "D1": {
+   "label": "ASTANA STAR по указанию RCC передаёт MUNAY EXPRESS сообщение о судне KAMYSTY",
+   "distress_ship": "KAMYSTY",
+   "distress_callsign": "UOKA",
+   "distress_mmsi": "436102461",
+   "work_channel": 8,
+   "callsign": "UNAT",
+   "callsign_phonetic": "UNIFORM NOVEMBER ALFA TANGO",
+   "addressee": "MUNAY EXPRESS",
+   "coast_station": "AKTAY RESCUE",
+   "condition": "Вы — вахтенный радиооператор учебного судна ASTANA STAR (позывной UNAT, MMSI 436100531, 43°22,0′ N 051°06,0′ E). Станция включена на канале 16. Береговая станция AKTAY RESCUE (RCC) сейчас даст вам указание: передать судну MUNAY EXPRESS на канале 8 сообщение о судне KAMYSTY (пожар на борту). Проверьте задание, не путайте своё судно и судно в бедствии, передайте точно, затем подтвердите береговой станции, что сообщение передано. Вы НЕ в бедствии.",
+   "parameters": {
+    "ship_name": "ASTANA STAR",
+    "callsign": "UNAT (UNIFORM NOVEMBER ALFA TANGO), учебный",
+    "mmsi": "436100531 (учебный)",
+    "position_text": "43°22,0′ N 051°06,0′ E",
+    "position_display": "43°22.0′N 051°06.0′E",
+    "time_utc": "11:05",
+    "people_on_board": 9,
+    "coast_station": "AKTAY RESCUE (MMSI 004369001)",
+    "distress_vessel": "KAMYSTY (MMSI 436102461, позывной UOKA)",
+    "distress_position": "43°30,0′ N 051°00,0′ E",
+    "distress_nature": "пожар на борту",
+    "relay_addressee": "MUNAY EXPRESS, канал 8",
+    "task_message": "принять указание RCC, подтвердить, передать MUNAY EXPRESS на канале 8 сообщение о KAMYSTY, доложить RCC"
+   },
+   "shore": {
+    "rcc_order": "{ship}, this is {coast}. MAYDAY RELAY. Pass the following message to {addr} on channel EIGHT. KAMYSTY, MMSI FOUR THREE SIX ONE ZERO TWO FOUR SIX ONE, position FOUR THREE DEGREES THREE ZERO DECIMAL ZERO MINUTES NORTH, ZERO FIVE ONE DEGREES ZERO ZERO DECIMAL ZERO MINUTES EAST, FIRE ON BOARD, ONE ZERO persons on board. Request assistance. Confirm when sent. Over.",
+    "rcc_order_ru": "{coast} приказывает передать {addr} на канале 8: судно KAMYSTY, MMSI 436102461, 43°30,0′ N 051°00,0′ E, пожар на борту, 10 человек, нужна помощь; подтвердить исполнение.",
+    "addressee_reply": "{ship}, this is {addr} on channel EIGHT. Received MAYDAY RELAY concerning {dship}. I will proceed. Out.",
+    "addressee_reply_ru": "{addr} на канале 8: MAYDAY RELAY принято, идёт к судну.",
+    "addressee_query": "{ship}, this is {addr} on channel EIGHT. Say again position and number of persons on board {dship}. Over.",
+    "addressee_query_ru": "{addr} просит повторить положение и число людей на судне в бедствии.",
+    "rcc_thanks": "{ship}, this is {coast}. Roger. Keep watch on channel 16. Out.",
+    "rcc_thanks_ru": "Береговая станция: принято, слушайте канал 16."
+   },
+   "expect_extra": {
+    "dmmsi": "436102461",
+    "dpos": "43°30,0′ N 051°00,0′ E",
+    "persons": 10,
+    "nature_words": "fire"
+   }
+  },
+  "D2": {
+   "label": "SARYARKA TRAINER по указанию RCC передаёт ZHETYSU TRADER сообщение о судне TOBOL",
+   "distress_ship": "TOBOL",
+   "distress_callsign": "UOTB",
+   "distress_mmsi": "436102462",
+   "work_channel": 10,
+   "callsign": "UNSR",
+   "callsign_phonetic": "UNIFORM NOVEMBER SIERRA ROMEO",
+   "addressee": "ZHETYSU TRADER",
+   "coast_station": "AKTAY RESCUE",
+   "condition": "Вы — вахтенный радиооператор учебного судна SARYARKA TRAINER (позывной UNSR, MMSI 436100532, 43°44,0′ N 050°52,0′ E). Станция включена на канале 16. Береговая станция AKTAY RESCUE (RCC) сейчас даст вам указание: передать судну ZHETYSU TRADER на канале 10 сообщение о судне TOBOL (поступление воды). Проверьте задание, не путайте своё судно и судно в бедствии, передайте точно, затем подтвердите береговой станции, что сообщение передано. Вы НЕ в бедствии.",
+   "parameters": {
+    "ship_name": "SARYARKA TRAINER",
+    "callsign": "UNSR (UNIFORM NOVEMBER SIERRA ROMEO), учебный",
+    "mmsi": "436100532 (учебный)",
+    "position_text": "43°44,0′ N 050°52,0′ E",
+    "position_display": "43°44.0′N 050°52.0′E",
+    "time_utc": "15:10",
+    "people_on_board": 11,
+    "coast_station": "AKTAY RESCUE (MMSI 004369001)",
+    "distress_vessel": "TOBOL (MMSI 436102462, позывной UOTB)",
+    "distress_position": "43°50,0′ N 050°45,0′ E",
+    "distress_nature": "поступление воды",
+    "relay_addressee": "ZHETYSU TRADER, канал 10",
+    "task_message": "принять указание RCC, подтвердить, передать ZHETYSU TRADER на канале 10 сообщение о TOBOL, доложить RCC"
+   },
+   "shore": {
+    "rcc_order": "{ship}, this is {coast}. MAYDAY RELAY. Pass the following message to {addr} on channel ONE ZERO. TOBOL, MMSI FOUR THREE SIX ONE ZERO TWO FOUR SIX TWO, position FOUR THREE DEGREES FIVE ZERO DECIMAL ZERO MINUTES NORTH, ZERO FIVE ZERO DEGREES FOUR FIVE DECIMAL ZERO MINUTES EAST, FLOODING, SIX persons on board. Request assistance. Confirm when sent. Over.",
+    "rcc_order_ru": "{coast} приказывает передать {addr} на канале 10: судно TOBOL, MMSI 436102462, 43°50,0′ N 050°45,0′ E, поступление воды, 6 человек, нужна помощь; подтвердить исполнение.",
+    "addressee_reply": "{ship}, this is {addr} on channel ONE ZERO. Received MAYDAY RELAY concerning {dship}. I will proceed. Out.",
+    "addressee_reply_ru": "{addr} на канале 10: MAYDAY RELAY принято, идёт к судну.",
+    "addressee_query": "{ship}, this is {addr} on channel ONE ZERO. Say again position and number of persons on board {dship}. Over.",
+    "addressee_query_ru": "{addr} просит повторить положение и число людей на судне в бедствии.",
+    "rcc_thanks": "{ship}, this is {coast}. Roger. Keep watch on channel 16. Out.",
+    "rcc_thanks_ru": "Береговая станция: принято, слушайте канал 16."
+   },
+   "expect_extra": {
+    "dmmsi": "436102462",
+    "dpos": "43°50,0′ N 050°45,0′ E",
+    "persons": 6,
+    "nature_words": "flooding"
+   }
+  },
+  "D3": {
+   "label": "ALATAU DAWN по указанию RCC передаёт ARAL VOYAGER сообщение о судне SHALKAR",
+   "distress_ship": "SHALKAR",
+   "distress_callsign": "UOSK",
+   "distress_mmsi": "436102463",
+   "work_channel": 6,
+   "callsign": "UNAD",
+   "callsign_phonetic": "UNIFORM NOVEMBER ALFA DELTA",
+   "addressee": "ARAL VOYAGER",
+   "coast_station": "AKTAY RESCUE",
+   "condition": "Вы — вахтенный радиооператор учебного судна ALATAU DAWN (позывной UNAD, MMSI 436100533, 44°05,0′ N 050°35,0′ E). Станция включена на канале 16. Береговая станция AKTAY RESCUE (RCC) сейчас даст вам указание: передать судну ARAL VOYAGER на канале 6 сообщение о судне SHALKAR (столкновение, поступление воды). Проверьте задание, не путайте своё судно и судно в бедствии, передайте точно, затем подтвердите береговой станции, что сообщение передано. Вы НЕ в бедствии.",
+   "parameters": {
+    "ship_name": "ALATAU DAWN",
+    "callsign": "UNAD (UNIFORM NOVEMBER ALFA DELTA), учебный",
+    "mmsi": "436100533 (учебный)",
+    "position_text": "44°05,0′ N 050°35,0′ E",
+    "position_display": "44°05.0′N 050°35.0′E",
+    "time_utc": "18:00",
+    "people_on_board": 13,
+    "coast_station": "AKTAY RESCUE (MMSI 004369001)",
+    "distress_vessel": "SHALKAR (MMSI 436102463, позывной UOSK)",
+    "distress_position": "44°12,0′ N 050°30,0′ E",
+    "distress_nature": "столкновение, поступление воды",
+    "relay_addressee": "ARAL VOYAGER, канал 6",
+    "task_message": "принять указание RCC, подтвердить, передать ARAL VOYAGER на канале 6 сообщение о SHALKAR, доложить RCC"
+   },
+   "shore": {
+    "rcc_order": "{ship}, this is {coast}. MAYDAY RELAY. Pass the following message to {addr} on channel SIX. SHALKAR, MMSI FOUR THREE SIX ONE ZERO TWO FOUR SIX THREE, position FOUR FOUR DEGREES ONE TWO DECIMAL ZERO MINUTES NORTH, ZERO FIVE ZERO DEGREES THREE ZERO DECIMAL ZERO MINUTES EAST, COLLISION, TAKING WATER, ONE FOUR persons on board. Request assistance. Confirm when sent. Over.",
+    "rcc_order_ru": "{coast} приказывает передать {addr} на канале 6: судно SHALKAR, MMSI 436102463, 44°12,0′ N 050°30,0′ E, столкновение, поступление воды, 14 человек, нужна помощь; подтвердить исполнение.",
+    "addressee_reply": "{ship}, this is {addr} on channel SIX. Received MAYDAY RELAY concerning {dship}. I will proceed. Out.",
+    "addressee_reply_ru": "{addr} на канале 6: MAYDAY RELAY принято, идёт к судну.",
+    "addressee_query": "{ship}, this is {addr} on channel SIX. Say again position and number of persons on board {dship}. Over.",
+    "addressee_query_ru": "{addr} просит повторить положение и число людей на судне в бедствии.",
+    "rcc_thanks": "{ship}, this is {coast}. Roger. Keep watch on channel 16. Out.",
+    "rcc_thanks_ru": "Береговая станция: принято, слушайте канал 16."
+   },
+   "expect_extra": {
+    "dmmsi": "436102463",
+    "dpos": "44°12,0′ N 050°30,0′ E",
+    "persons": 14,
+    "nature_words": "collision"
+   }
+  }
+ },
+ "branches": {
+  "B1": {
+   "label": "ветвь 1: сообщение принято адресатом с первого раза",
+   "anchor": "rcc_order",
+   "initial_state": {
+    "power": "on",
+    "channel": 16,
+    "gnss": "ok",
+    "scan": "off",
+    "dw": "off"
+   },
+   "condition_tail": "",
+   "hints": {
+    "power": "Станция выключена. Включите её кнопкой PWR и оставайтесь на канале 16.",
+    "listen": "Слушайте канал 16: береговая станция сейчас даст указание.",
+    "go16": "Подтвердите указание береговой станции на канале 16. Перейдите на канал 16.",
+    "ack": "Указание принято. Удерживайте PTT и подтвердите береговой станции: {coast}, THIS IS {ship}, RECEIVED, I WILL PASS THE MESSAGE TO {addr} ON CHANNEL (номер). OVER.",
+    "go_wch": "Береговая станция назначила канал {wch}. Переключите станцию на канал {wch} (в двойном наблюдении держите и 16, если можете).",
+    "relay": "Удерживайте PTT и передайте {addr}: MAYDAY RELAY, {addr}, THIS IS {ship} (ваше судно, позывной), затем данные судна {dship} из указания: MMSI, положение, что случилось, людей. OVER.",
+    "wait_addr": "Сообщение передано. Слушайте канал {wch}: ответит {addr}.",
+    "repeat": "{addr} просит повторить. Передайте: I SAY AGAIN, положение и число людей судна в бедствии ({dship}), по данным указания RCC. OVER.",
+    "back16": "{addr} ответил. Вернитесь на канал 16 и доложите береговой станции.",
+    "report": "Удерживайте PTT и доложите береговой станции на канале 16: {coast}, THIS IS {ship}, MESSAGE PASSED TO {addr}, RECEIVED BY THEM. OVER.",
+    "done": "Береговая станция приняла доклад, вы на канале 16. Нажмите «Завершить».",
+    "distress_wrong": "Вы не в бедствии: собственный DISTRESS и DSC-ретрансляцию не подавайте. Выполняйте указание RCC голосом."
+   },
+   "rubric": [
+    {
+     "id": "watch16_start",
+     "group": "Подготовка и управление станцией",
+     "title": "Станция включена, ведётся приём на канале 16",
+     "points": 8,
+     "check": "first_ptt_on_16",
+     "notes": {
+      "ok": "Работа начата на канале 16.",
+      "none": "Голосовых передач на канале 16 не было.",
+      "wrong_channel": "Передачи на канале 16 не было."
+     }
+    },
+    {
+     "id": "ptt",
+     "group": "Подготовка и управление станцией",
+     "title": "Управление PTT (без передачи голоса на канале 70)",
+     "points": 6,
+     "check": "ptt_control_any",
+     "notes": {
+      "ok": "PTT использован корректно, канал 70 не занимался голосом.",
+      "half": "Была попытка передачи голосом на канале 70.",
+      "none": "PTT не использовался."
+     }
+    },
+    {
+     "id": "no_own_dsc",
+     "group": "Подготовка и управление станцией",
+     "title": "Нет собственного DISTRESS и DSC-ретрансляции (вы не в бедствии)",
+     "points": 6,
+     "check": "s13_no_unauth_dsc",
+     "notes": {
+      "ok": "Самовольных DSC-вызовов бедствия или ретрансляции не отправлялось.",
+      "sent": "Отправлен DSC-вызов бедствия: на VHF автоматическая ретрансляция чужого бедствия не допускается.",
+      "none": "Голосовых передач не было: участие в обмене не подтверждено."
+     }
+    },
+    {
+     "id": "ack_rcc",
+     "group": "Процедура и последовательность",
+     "title": "Подтверждено указание береговой станции на канале 16",
+     "points": 5,
+     "check": "s15_ack_rcc",
+     "notes": {
+      "ok": "Указание береговой станции подтверждено голосом.",
+      "none": "Указания береговой станции ещё не было.",
+      "no_ack": "Указание береговой станции не подтверждено до передачи адресату."
+     }
+    },
+    {
+     "id": "relay_wch",
+     "group": "Процедура и последовательность",
+     "title": "Сообщение передано адресату на назначенном канале",
+     "points": 10,
+     "check": "s15_relay_wch",
+     "notes": {
+      "ok": "Сообщение передано адресату на назначенном канале, адресат ответил.",
+      "no_reply": "Передача на назначенном канале была, но адресат не ответил: сообщение, вероятно, не дошло.",
+      "wrong_channel": "Сообщение передано не на назначенном канале.",
+      "none": "Сообщение адресату не передано."
+     }
+    },
+    {
+     "id": "report_back",
+     "group": "Процедура и последовательность",
+     "title": "Береговой станции доложено об исполнении",
+     "points": 10,
+     "check": "s15_report_back",
+     "notes": {
+      "ok": "Береговая станция проинформирована об исполнении.",
+      "none": "Об исполнении береговой станции не доложено.",
+      "not_reached": "До ответа адресата не дошли."
+     }
+    }
+   ],
+   "critical_rules": [
+    {
+     "id": "own_distress_instead",
+     "title": "Собственный DISTRESS вместо исполнения указания RCC",
+     "check": "distress_instead",
+     "note": "вы получили указание RCC, ваше судно не в бедствии."
+    },
+    {
+     "id": "wrong_channel_uncorrected",
+     "title": "Сообщение не передано на назначенном канале",
+     "check": "s15_wrong_channel",
+     "note": "невозможность передать обязательное сообщение из-за неисправленного выбора канала."
+    }
+   ],
+   "dialog": [
+    {
+     "text_key": "rcc_order",
+     "ch": 16,
+     "voice_n": 0,
+     "from": "coast"
+    },
+    {
+     "text_key": "addressee_reply",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "addr"
+    },
+    {
+     "text_key": "rcc_thanks",
+     "ch": 16,
+     "voice_n": 1,
+     "from": "coast"
+    }
+   ],
+   "voice_critical_note": {
+    "id": "S15-VOICE-OWNMAYDAY",
+    "title": "Свой MAYDAY вместо MAYDAY RELAY",
+    "note": "Проверяется по речи (voice_rules): в сообщении адресату нет слова RELAY, или отправителем назван судно в бедствии."
+   }
+  },
+  "B2": {
+   "label": "ветвь 2: адресат просит повторить положение и число людей",
+   "anchor": "rcc_order",
+   "initial_state": {
+    "power": "on",
+    "channel": 16,
+    "gnss": "ok",
+    "scan": "off",
+    "dw": "off"
+   },
+   "condition_tail": "",
+   "hints": {
+    "power": "Станция выключена. Включите её кнопкой PWR и оставайтесь на канале 16.",
+    "listen": "Слушайте канал 16: береговая станция сейчас даст указание.",
+    "go16": "Подтвердите указание береговой станции на канале 16. Перейдите на канал 16.",
+    "ack": "Указание принято. Удерживайте PTT и подтвердите береговой станции: {coast}, THIS IS {ship}, RECEIVED, I WILL PASS THE MESSAGE TO {addr} ON CHANNEL (номер). OVER.",
+    "go_wch": "Береговая станция назначила канал {wch}. Переключите станцию на канал {wch} (в двойном наблюдении держите и 16, если можете).",
+    "relay": "Удерживайте PTT и передайте {addr}: MAYDAY RELAY, {addr}, THIS IS {ship} (ваше судно, позывной), затем данные судна {dship} из указания: MMSI, положение, что случилось, людей. OVER.",
+    "wait_addr": "Сообщение передано. Слушайте канал {wch}: ответит {addr}.",
+    "repeat": "{addr} просит повторить. Передайте: I SAY AGAIN, положение и число людей судна в бедствии ({dship}), по данным указания RCC. OVER.",
+    "back16": "{addr} ответил. Вернитесь на канал 16 и доложите береговой станции.",
+    "report": "Удерживайте PTT и доложите береговой станции на канале 16: {coast}, THIS IS {ship}, MESSAGE PASSED TO {addr}, RECEIVED BY THEM. OVER.",
+    "done": "Береговая станция приняла доклад, вы на канале 16. Нажмите «Завершить».",
+    "distress_wrong": "Вы не в бедствии: собственный DISTRESS и DSC-ретрансляцию не подавайте. Выполняйте указание RCC голосом."
+   },
+   "rubric": [
+    {
+     "id": "watch16_start",
+     "group": "Подготовка и управление станцией",
+     "title": "Станция включена, ведётся приём на канале 16",
+     "points": 8,
+     "check": "first_ptt_on_16",
+     "notes": {
+      "ok": "Работа начата на канале 16.",
+      "none": "Голосовых передач на канале 16 не было.",
+      "wrong_channel": "Передачи на канале 16 не было."
+     }
+    },
+    {
+     "id": "ptt",
+     "group": "Подготовка и управление станцией",
+     "title": "Управление PTT (без передачи голоса на канале 70)",
+     "points": 6,
+     "check": "ptt_control_any",
+     "notes": {
+      "ok": "PTT использован корректно, канал 70 не занимался голосом.",
+      "half": "Была попытка передачи голосом на канале 70.",
+      "none": "PTT не использовался."
+     }
+    },
+    {
+     "id": "no_own_dsc",
+     "group": "Подготовка и управление станцией",
+     "title": "Нет собственного DISTRESS и DSC-ретрансляции (вы не в бедствии)",
+     "points": 6,
+     "check": "s13_no_unauth_dsc",
+     "notes": {
+      "ok": "Самовольных DSC-вызовов бедствия или ретрансляции не отправлялось.",
+      "sent": "Отправлен DSC-вызов бедствия: на VHF автоматическая ретрансляция чужого бедствия не допускается.",
+      "none": "Голосовых передач не было: участие в обмене не подтверждено."
+     }
+    },
+    {
+     "id": "ack_rcc",
+     "group": "Процедура и последовательность",
+     "title": "Подтверждено указание береговой станции на канале 16",
+     "points": 5,
+     "check": "s15_ack_rcc",
+     "notes": {
+      "ok": "Указание береговой станции подтверждено голосом.",
+      "none": "Указания береговой станции ещё не было.",
+      "no_ack": "Указание береговой станции не подтверждено до передачи адресату."
+     }
+    },
+    {
+     "id": "relay_wch",
+     "group": "Процедура и последовательность",
+     "title": "Сообщение передано адресату на назначенном канале",
+     "points": 10,
+     "check": "s15_relay_wch",
+     "notes": {
+      "ok": "Сообщение передано адресату на назначенном канале, адресат ответил.",
+      "no_reply": "Передача на назначенном канале была, но адресат не ответил: сообщение, вероятно, не дошло.",
+      "wrong_channel": "Сообщение передано не на назначенном канале.",
+      "none": "Сообщение адресату не передано."
+     }
+    },
+    {
+     "id": "report_back",
+     "group": "Процедура и последовательность",
+     "title": "Береговой станции доложено об исполнении",
+     "points": 10,
+     "check": "s15_report_back",
+     "notes": {
+      "ok": "Береговая станция проинформирована об исполнении.",
+      "none": "Об исполнении береговой станции не доложено.",
+      "not_reached": "До ответа адресата не дошли."
+     }
+    }
+   ],
+   "critical_rules": [
+    {
+     "id": "own_distress_instead",
+     "title": "Собственный DISTRESS вместо исполнения указания RCC",
+     "check": "distress_instead",
+     "note": "вы получили указание RCC, ваше судно не в бедствии."
+    },
+    {
+     "id": "wrong_channel_uncorrected",
+     "title": "Сообщение не передано на назначенном канале",
+     "check": "s15_wrong_channel",
+     "note": "невозможность передать обязательное сообщение из-за неисправленного выбора канала."
+    }
+   ],
+   "dialog": [
+    {
+     "text_key": "rcc_order",
+     "ch": 16,
+     "voice_n": 0,
+     "from": "coast"
+    },
+    {
+     "text_key": "addressee_query",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "addr"
+    },
+    {
+     "text_key": "addressee_reply",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "addr"
+    },
+    {
+     "text_key": "rcc_thanks",
+     "ch": 16,
+     "voice_n": 1,
+     "from": "coast"
+    }
+   ],
+   "voice_critical_note": {
+    "id": "S15-VOICE-OWNMAYDAY",
+    "title": "Свой MAYDAY вместо MAYDAY RELAY",
+    "note": "Проверяется по речи (voice_rules): в сообщении адресату нет слова RELAY, или отправителем назван судно в бедствии."
+   }
+  }
+ },
+ "voice_rubric": [
+  {
+   "group": "Полнота и точность информации",
+   "title": "Корректная адресация (адресат на назначенном канале)",
+   "points": 10
+  },
+  {
+   "group": "Полнота и точность информации",
+   "title": "Идентификация собственного судна как отправителя (название и позывной или MMSI)",
+   "points": 10
+  },
+  {
+   "group": "Полнота и точность информации",
+   "title": "Данные судна в бедствии: название, положение, что случилось, число людей",
+   "points": 10
+  },
+  {
+   "group": "Фразеология и разборчивость",
+   "title": "Термины: RECEIVED (указание RCC), MAYDAY RELAY, THIS IS своё судно",
+   "points": 9
+  },
+  {
+   "group": "Фразеология и разборчивость",
+   "title": "Разборчивость речи и числа",
+   "points": 6
+  },
+  {
+   "group": "Взаимодействие с собеседником",
+   "title": "Доклад об исполнении береговой станции (и повтор данных по просьбе адресата в ветви 2)",
+   "points": 10
+  }
+ ],
+ "sources": [
+  "ТЗ п. 4.7.2 (S15), п. 4.9.1–4.9.2, по ссылкам [4], [6], [16] из ТЗ",
+  "IMO MSC.1/Circ.1657(/Rev.1), п. 2.3",
+  "ITU RR ст. 32"
+ ]
+}

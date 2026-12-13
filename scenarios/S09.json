@@ -1,0 +1,437 @@
+{
+ "scenario_id": "S09",
+ "group": "C",
+ "title": "S09 · Переговоры с VTS или лоцманской службой",
+ "version": "0.1-draft",
+ "variant_style": "vts",
+ "status_note": "",
+ "learning_goal": "Провести обмен с VTS на назначенном канале: вызвать, доложить по заданию, принять указание, повторить критичные данные и при неясности попросить повторить.",
+ "datasets": {
+  "D1": {
+   "label": "KAZ NAVIGATOR входит в порт, VTS на канале 12",
+   "work_channel": 12,
+   "callsign": "UNKN",
+   "callsign_phonetic": "UNIFORM NOVEMBER KILO NOVEMBER",
+   "coast_station": "AKTAY VTS",
+   "condition": "Вы — вахтенный радиооператор учебного судна KAZ NAVIGATOR (позывной UNKN, MMSI 436100511). Судно подходит к порту, вы в точке 43°36,0′ N 051°12,0′ E. По условию задания (правила порта не универсальны) входной канал связи с AKTAY VTS — канал 12. Перейдите на канал 12 (включите двойное наблюдение), вызовите AKTAY VTS, затем по его вызову доложите: название судна, своё положение, расчётное время прихода на пилотную станцию 14:25 UTC, осадку 6.2 м. Запишите и повторите VTS всё важное из его указания; если не расслышали — попросите повторить (SAY AGAIN). После обмена вернитесь на канал 16.",
+   "parameters": {
+    "ship_name": "KAZ NAVIGATOR",
+    "callsign": "UNKN (UNIFORM NOVEMBER KILO NOVEMBER), учебный",
+    "mmsi": "436100511 (учебный)",
+    "position_text": "43°36,0′ N 051°12,0′ E",
+    "position_display": "43°36.0′N 051°12.0′E",
+    "time_utc": "08:50",
+    "people_on_board": 14,
+    "coast_station": "AKTAY VTS (MMSI 004369002)",
+    "vts_channel": "12",
+    "report_items": "положение, ETA пилотной станции 14:25 UTC, осадка 6.2 м",
+    "task_message": "вызвать AKTAY VTS на канале 12, доложить, повторить критичные данные указания"
+   },
+   "shore": {
+    "vts_go": "{ship}, this is {coast} on channel ONE TWO. Go ahead with your report. Over.",
+    "vts_go_ru": "VTS отвечает на назначенном канале: передавайте доклад.",
+    "vts_reply": "{ship}, this is {coast}. Your report received. Proceed to anchorage number THREE. Contact the pilot station on channel ONE FOUR. Pilot boarding time ONE FIVE ZERO ZERO UTC. Over.",
+    "vts_reply_ru": "VTS: следуйте на якорную стоянку № 3, свяжитесь с лоцманской станцией на канале 14, посадка лоцмана в 15:00 UTC.",
+    "vts_unclear": "{ship}, this is {coast}. Your report received. Proceed to anchorage number... interference... Contact the pilot station on channel... interference... Pilot boarding time... interference. Over.",
+    "vts_unclear_ru": "VTS: помехи, номер якорной стоянки, канал лоцманской станции и время посадки лоцмана не слышны.",
+    "vts_repeat": "{ship}, this is {coast}. I say again: proceed to anchorage number THREE. Contact the pilot station on channel ONE FOUR. Pilot boarding time ONE FIVE ZERO ZERO UTC. Over.",
+    "vts_repeat_ru": "VTS повторяет: якорная стоянка № 3, канал лоцманской станции 14, посадка лоцмана 15:00 UTC.",
+    "vts_confirm": "{ship}, this is {coast}. Read back correct. Out.",
+    "vts_confirm_ru": "VTS: повтор верный, конец связи."
+   },
+   "expect_extra": {
+    "voice": {
+     "eta": "1425",
+     "draught": "6.2",
+     "anchorage": 3,
+     "pilot_ch": 14,
+     "pilot_time": "1500"
+    }
+   }
+  },
+  "D2": {
+   "label": "EMBA TRAINER входит в порт, VTS на канале 14",
+   "work_channel": 14,
+   "callsign": "UNET",
+   "callsign_phonetic": "UNIFORM NOVEMBER ECHO TANGO",
+   "coast_station": "AKTAY VTS",
+   "condition": "Вы — вахтенный радиооператор учебного судна EMBA TRAINER (позывной UNET, MMSI 436100512). Судно подходит к порту, вы в точке 43°42,0′ N 051°05,0′ E. По условию задания (правила порта не универсальны) входной канал связи с AKTAY VTS — канал 14. Перейдите на канал 14 (включите двойное наблюдение), вызовите AKTAY VTS, затем по его вызову доложите: название судна, своё положение, расчётное время прихода на пилотную станцию 17:40 UTC, осадку 5.8 м. Запишите и повторите VTS всё важное из его указания; если не расслышали — попросите повторить (SAY AGAIN). После обмена вернитесь на канал 16.",
+   "parameters": {
+    "ship_name": "EMBA TRAINER",
+    "callsign": "UNET (UNIFORM NOVEMBER ECHO TANGO), учебный",
+    "mmsi": "436100512 (учебный)",
+    "position_text": "43°42,0′ N 051°05,0′ E",
+    "position_display": "43°42.0′N 051°05.0′E",
+    "time_utc": "12:10",
+    "people_on_board": 14,
+    "coast_station": "AKTAY VTS (MMSI 004369002)",
+    "vts_channel": "14",
+    "report_items": "положение, ETA пилотной станции 17:40 UTC, осадка 5.8 м",
+    "task_message": "вызвать AKTAY VTS на канале 14, доложить, повторить критичные данные указания"
+   },
+   "shore": {
+    "vts_go": "{ship}, this is {coast} on channel ONE FOUR. Go ahead with your report. Over.",
+    "vts_go_ru": "VTS отвечает на назначенном канале: передавайте доклад.",
+    "vts_reply": "{ship}, this is {coast}. Your report received. Proceed to anchorage number FIVE. Contact the pilot station on channel ONE ONE. Pilot boarding time ONE EIGHT ONE FIVE UTC. Over.",
+    "vts_reply_ru": "VTS: следуйте на якорную стоянку № 5, свяжитесь с лоцманской станцией на канале 11, посадка лоцмана в 18:15 UTC.",
+    "vts_unclear": "{ship}, this is {coast}. Your report received. Proceed to anchorage number... interference... Contact the pilot station on channel... interference... Pilot boarding time... interference. Over.",
+    "vts_unclear_ru": "VTS: помехи, номер якорной стоянки, канал лоцманской станции и время посадки лоцмана не слышны.",
+    "vts_repeat": "{ship}, this is {coast}. I say again: proceed to anchorage number FIVE. Contact the pilot station on channel ONE ONE. Pilot boarding time ONE EIGHT ONE FIVE UTC. Over.",
+    "vts_repeat_ru": "VTS повторяет: якорная стоянка № 5, канал лоцманской станции 11, посадка лоцмана 18:15 UTC.",
+    "vts_confirm": "{ship}, this is {coast}. Read back correct. Out.",
+    "vts_confirm_ru": "VTS: повтор верный, конец связи."
+   },
+   "expect_extra": {
+    "voice": {
+     "eta": "1740",
+     "draught": "5.8",
+     "anchorage": 5,
+     "pilot_ch": 11,
+     "pilot_time": "1815"
+    }
+   }
+  },
+  "D3": {
+   "label": "ARAL BREEZE входит в порт, VTS на канале 11",
+   "work_channel": 11,
+   "callsign": "UNAB",
+   "callsign_phonetic": "UNIFORM NOVEMBER ALFA BRAVO",
+   "coast_station": "AKTAY VTS",
+   "condition": "Вы — вахтенный радиооператор учебного судна ARAL BREEZE (позывной UNAB, MMSI 436100513). Судно подходит к порту, вы в точке 43°30,0′ N 051°20,0′ E. По условию задания (правила порта не универсальны) входной канал связи с AKTAY VTS — канал 11. Перейдите на канал 11 (включите двойное наблюдение), вызовите AKTAY VTS, затем по его вызову доложите: название судна, своё положение, расчётное время прихода на пилотную станцию 13:05 UTC, осадку 7.1 м. Запишите и повторите VTS всё важное из его указания; если не расслышали — попросите повторить (SAY AGAIN). После обмена вернитесь на канал 16.",
+   "parameters": {
+    "ship_name": "ARAL BREEZE",
+    "callsign": "UNAB (UNIFORM NOVEMBER ALFA BRAVO), учебный",
+    "mmsi": "436100513 (учебный)",
+    "position_text": "43°30,0′ N 051°20,0′ E",
+    "position_display": "43°30.0′N 051°20.0′E",
+    "time_utc": "09:35",
+    "people_on_board": 14,
+    "coast_station": "AKTAY VTS (MMSI 004369002)",
+    "vts_channel": "11",
+    "report_items": "положение, ETA пилотной станции 13:05 UTC, осадка 7.1 м",
+    "task_message": "вызвать AKTAY VTS на канале 11, доложить, повторить критичные данные указания"
+   },
+   "shore": {
+    "vts_go": "{ship}, this is {coast} on channel ONE ONE. Go ahead with your report. Over.",
+    "vts_go_ru": "VTS отвечает на назначенном канале: передавайте доклад.",
+    "vts_reply": "{ship}, this is {coast}. Your report received. Proceed to anchorage number TWO. Contact the pilot station on channel ONE TWO. Pilot boarding time ONE THREE FOUR ZERO UTC. Over.",
+    "vts_reply_ru": "VTS: следуйте на якорную стоянку № 2, свяжитесь с лоцманской станцией на канале 12, посадка лоцмана в 13:40 UTC.",
+    "vts_unclear": "{ship}, this is {coast}. Your report received. Proceed to anchorage number... interference... Contact the pilot station on channel... interference... Pilot boarding time... interference. Over.",
+    "vts_unclear_ru": "VTS: помехи, номер якорной стоянки, канал лоцманской станции и время посадки лоцмана не слышны.",
+    "vts_repeat": "{ship}, this is {coast}. I say again: proceed to anchorage number TWO. Contact the pilot station on channel ONE TWO. Pilot boarding time ONE THREE FOUR ZERO UTC. Over.",
+    "vts_repeat_ru": "VTS повторяет: якорная стоянка № 2, канал лоцманской станции 12, посадка лоцмана 13:40 UTC.",
+    "vts_confirm": "{ship}, this is {coast}. Read back correct. Out.",
+    "vts_confirm_ru": "VTS: повтор верный, конец связи."
+   },
+   "expect_extra": {
+    "voice": {
+     "eta": "1305",
+     "draught": "7.1",
+     "anchorage": 2,
+     "pilot_ch": 12,
+     "pilot_time": "1340"
+    }
+   }
+  }
+ },
+ "branches": {
+  "B1": {
+   "label": "ветвь 1: указание VTS слышно ясно, достаточно повтора",
+   "anchor": "call",
+   "initial_state": {
+    "power": "on",
+    "channel": 16,
+    "gnss": "ok",
+    "scan": "off",
+    "dw": "off"
+   },
+   "condition_tail": "",
+   "hints": {
+    "power": "Станция выключена. Включите её кнопкой PWR.",
+    "go_wch": "Связь с VTS по условию задания ведётся на канале {wch}. Переключите станцию на канал {wch}.",
+    "dw": "Включите двойное наблюдение (DW), чтобы слушать и канал 16.",
+    "call": "Удерживайте PTT и вызовите VTS: {coast}, THIS IS {ship}, позывной. ON CHANNEL (номер). OVER.",
+    "report": "VTS ответил. Передайте доклад: название судна, ваше положение, ETA на пилотную станцию и осадку. OVER.",
+    "readback": "Запишите и повторите VTS всё важное из указания: номер якорной стоянки, канал лоцманской станции, время посадки лоцмана. OVER.",
+    "clarify": "Часть указания не слышна. Удерживайте PTT и попросите повторить: {coast}, THIS IS {ship}, SAY AGAIN anchorage number, pilot station channel and pilot boarding time. OVER.",
+    "wait": "Слушайте VTS на назначенном канале.",
+    "return16": "Обмен закончен. Вернитесь на канал 16 и нажмите «Завершить».",
+    "done": "Станция на канале 16. Нажмите «Завершить».",
+    "distress_wrong": "Это обычная связь с VTS: DISTRESS подавать не нужно."
+   },
+   "rubric": [
+    {
+     "id": "first_wch",
+     "group": "Подготовка и управление станцией",
+     "title": "Вызов выполнен на назначенном канале VTS",
+     "points": 8,
+     "check": "s14_first_ptt_on_13",
+     "notes": {
+      "ok": "Вызов и обмен начаты на назначенном канале.",
+      "corrected": "Сначала передача была на другом канале, затем перешли на назначенный.",
+      "wrong_channel": "Передача велась не на назначенном канале VTS.",
+      "none": "Голосовых передач не было."
+     }
+    },
+    {
+     "id": "ptt",
+     "group": "Подготовка и управление станцией",
+     "title": "Управление PTT (без передачи голоса на канале 70)",
+     "points": 6,
+     "check": "ptt_control_any",
+     "notes": {
+      "ok": "PTT использован корректно, канал 70 не занимался голосом.",
+      "half": "Была попытка передачи голосом на канале 70.",
+      "none": "PTT не использовался."
+     }
+    },
+    {
+     "id": "dw",
+     "group": "Подготовка и управление станцией",
+     "title": "Двойное наблюдение (DW) включено при работе на канале VTS",
+     "points": 6,
+     "check": "s14_dw",
+     "notes": {
+      "ok": "При работе на канале VTS было включено двойное наблюдение за каналом 16.",
+      "off": "DW не включалось: наблюдение за каналом 16 прервано.",
+      "not_reached": "До работы на канале VTS не дошли."
+     }
+    },
+    {
+     "id": "contact",
+     "group": "Процедура и последовательность",
+     "title": "Связь с VTS установлена, получен ответ",
+     "points": 10,
+     "check": "s14_contact_13",
+     "notes": {
+      "ok": "Вызов выполнен, VTS ответил.",
+      "none": "Связь с VTS не установлена."
+     }
+    },
+    {
+     "id": "readback",
+     "group": "Процедура и последовательность",
+     "title": "Повтор VTS критичных данных указания",
+     "points": 10,
+     "check": "s09_readback",
+     "notes": {
+      "ok": "Критичные данные повторены VTS.",
+      "none": "До указания VTS не дошли.",
+      "no_readback": "Указание VTS получено, но вы не повторили его.",
+      "no_clarify": "Указание не слышно, но вы не попросили повторить.",
+      "clarified_no_readback": "Вы переспросили, но после повтора не повторили данные VTS."
+     }
+    },
+    {
+     "id": "watch16_end",
+     "group": "Процедура и последовательность",
+     "title": "После обмена станция возвращена на канал 16",
+     "points": 5,
+     "check": "s14_watch_16",
+     "notes": {
+      "ok": "После обмена станция возвращена на канал 16.",
+      "left": "К моменту завершения станция осталась не на канале 16."
+     }
+    }
+   ],
+   "critical_rules": [
+    {
+     "id": "wrong_channel_uncorrected",
+     "title": "Невозможность установить связь с VTS из-за неверного канала",
+     "check": "s14_channel_uncorrected",
+     "note": "невозможность передать обязательное сообщение из-за неисправленного выбора канала."
+    }
+   ],
+   "dialog": [
+    {
+     "text_key": "vts_go",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "coast"
+    },
+    {
+     "text_key": "vts_reply",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "coast"
+    },
+    {
+     "text_key": "vts_confirm",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "coast"
+    }
+   ]
+  },
+  "B2": {
+   "label": "ветвь 2: часть указания не слышна, нужно переспросить",
+   "anchor": "call",
+   "initial_state": {
+    "power": "on",
+    "channel": 16,
+    "gnss": "ok",
+    "scan": "off",
+    "dw": "off"
+   },
+   "condition_tail": "",
+   "hints": {
+    "power": "Станция выключена. Включите её кнопкой PWR.",
+    "go_wch": "Связь с VTS по условию задания ведётся на канале {wch}. Переключите станцию на канал {wch}.",
+    "dw": "Включите двойное наблюдение (DW), чтобы слушать и канал 16.",
+    "call": "Удерживайте PTT и вызовите VTS: {coast}, THIS IS {ship}, позывной. ON CHANNEL (номер). OVER.",
+    "report": "VTS ответил. Передайте доклад: название судна, ваше положение, ETA на пилотную станцию и осадку. OVER.",
+    "readback": "Запишите и повторите VTS всё важное из указания: номер якорной стоянки, канал лоцманской станции, время посадки лоцмана. OVER.",
+    "clarify": "Часть указания не слышна. Удерживайте PTT и попросите повторить: {coast}, THIS IS {ship}, SAY AGAIN anchorage number, pilot station channel and pilot boarding time. OVER.",
+    "wait": "Слушайте VTS на назначенном канале.",
+    "return16": "Обмен закончен. Вернитесь на канал 16 и нажмите «Завершить».",
+    "done": "Станция на канале 16. Нажмите «Завершить».",
+    "distress_wrong": "Это обычная связь с VTS: DISTRESS подавать не нужно."
+   },
+   "rubric": [
+    {
+     "id": "first_wch",
+     "group": "Подготовка и управление станцией",
+     "title": "Вызов выполнен на назначенном канале VTS",
+     "points": 8,
+     "check": "s14_first_ptt_on_13",
+     "notes": {
+      "ok": "Вызов и обмен начаты на назначенном канале.",
+      "corrected": "Сначала передача была на другом канале, затем перешли на назначенный.",
+      "wrong_channel": "Передача велась не на назначенном канале VTS.",
+      "none": "Голосовых передач не было."
+     }
+    },
+    {
+     "id": "ptt",
+     "group": "Подготовка и управление станцией",
+     "title": "Управление PTT (без передачи голоса на канале 70)",
+     "points": 6,
+     "check": "ptt_control_any",
+     "notes": {
+      "ok": "PTT использован корректно, канал 70 не занимался голосом.",
+      "half": "Была попытка передачи голосом на канале 70.",
+      "none": "PTT не использовался."
+     }
+    },
+    {
+     "id": "dw",
+     "group": "Подготовка и управление станцией",
+     "title": "Двойное наблюдение (DW) включено при работе на канале VTS",
+     "points": 6,
+     "check": "s14_dw",
+     "notes": {
+      "ok": "При работе на канале VTS было включено двойное наблюдение за каналом 16.",
+      "off": "DW не включалось: наблюдение за каналом 16 прервано.",
+      "not_reached": "До работы на канале VTS не дошли."
+     }
+    },
+    {
+     "id": "contact",
+     "group": "Процедура и последовательность",
+     "title": "Связь с VTS установлена, получен ответ",
+     "points": 10,
+     "check": "s14_contact_13",
+     "notes": {
+      "ok": "Вызов выполнен, VTS ответил.",
+      "none": "Связь с VTS не установлена."
+     }
+    },
+    {
+     "id": "readback",
+     "group": "Процедура и последовательность",
+     "title": "Переспросили (SAY AGAIN) и повторили критичные данные",
+     "points": 10,
+     "check": "s09_readback",
+     "notes": {
+      "ok": "Вы переспросили и повторили данные после повтора VTS.",
+      "none": "До указания VTS не дошли.",
+      "no_readback": "Указание VTS получено, но вы не повторили его.",
+      "no_clarify": "Указание не слышно, но вы не попросили повторить.",
+      "clarified_no_readback": "Вы переспросили, но после повтора не повторили данные VTS."
+     }
+    },
+    {
+     "id": "watch16_end",
+     "group": "Процедура и последовательность",
+     "title": "После обмена станция возвращена на канал 16",
+     "points": 5,
+     "check": "s14_watch_16",
+     "notes": {
+      "ok": "После обмена станция возвращена на канал 16.",
+      "left": "К моменту завершения станция осталась не на канале 16."
+     }
+    }
+   ],
+   "critical_rules": [
+    {
+     "id": "wrong_channel_uncorrected",
+     "title": "Невозможность установить связь с VTS из-за неверного канала",
+     "check": "s14_channel_uncorrected",
+     "note": "невозможность передать обязательное сообщение из-за неисправленного выбора канала."
+    }
+   ],
+   "dialog": [
+    {
+     "text_key": "vts_go",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "coast"
+    },
+    {
+     "text_key": "vts_unclear",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "coast"
+    },
+    {
+     "text_key": "vts_repeat",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "coast"
+    },
+    {
+     "text_key": "vts_confirm",
+     "ch": "work",
+     "voice_n": 1,
+     "from": "coast"
+    }
+   ]
+  }
+ },
+ "voice_rubric": [
+  {
+   "group": "Полнота и точность информации",
+   "title": "Корректная адресация (VTS)",
+   "points": 10
+  },
+  {
+   "group": "Полнота и точность информации",
+   "title": "Идентификация собственного судна (название и позывной или MMSI)",
+   "points": 10
+  },
+  {
+   "group": "Полнота и точность информации",
+   "title": "Содержание доклада: положение, ETA пилотной станции, осадка",
+   "points": 10
+  },
+  {
+   "group": "Фразеология и разборчивость",
+   "title": "Фразы SMCP: THIS IS, ETA, SAY AGAIN (ветвь 2), OVER/OUT",
+   "points": 9
+  },
+  {
+   "group": "Фразеология и разборчивость",
+   "title": "Разборчивость речи и числа",
+   "points": 6
+  },
+  {
+   "group": "Взаимодействие с собеседником",
+   "title": "Повтор критичных данных указания: якорная стоянка, канал, время посадки лоцмана",
+   "points": 10
+  }
+ ],
+ "sources": [
+  "ТЗ п. 4.7.2 (S09), п. 4.9.1–4.9.2",
+  "IMO SMCP, раздел о VTS (стандартные фразы и сообщения «Say again», «Understood»)"
+ ]
+}

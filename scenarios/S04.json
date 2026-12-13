@@ -1,0 +1,467 @@
+{
+ "scenario_id": "S04",
+ "group": "A",
+ "title": "S04 · Приём чужого сигнала бедствия",
+ "version": "0.1-draft",
+ "variant_style": "rx_distress",
+ "status_note": "",
+ "learning_goal": "Принять чужой DSC-сигнал бедствия, не подавая своего: послушать канал 16, подтвердить голосом только если берег не подтвердил, не вмешиваться, если берег уже ответил, и доложить береговой станции.",
+ "datasets": {
+  "D1": {
+   "label": "ALTYN STAR принимает бедствие судна STEPPE WIND (пожар на борту)",
+   "distress_ship": "STEPPE WIND",
+   "distress_callsign": "UOEW",
+   "distress_mmsi": "436102440",
+   "work_channel": 16,
+   "callsign": "UNAS",
+   "callsign_phonetic": "UNIFORM NOVEMBER ALFA SIERRA",
+   "coast_station": "AKTAY RESCUE",
+   "condition": "Вы — вахтенный радиооператор учебного судна ALTYN STAR (позывной UNAS, MMSI 436100501, 43°20,0′ N 051°08,0′ E). Станция включена на канале 16. На канале 70 принят DSC-сигнал бедствия от судна STEPPE WIND (MMSI 436102440): пожар на борту, 43°32,0′ N 051°02,0′ E. Вы в 13 милях от него. Действуйте по правилам приёма чужого сигнала бедствия: сами DSC-подтверждение и DSC-ретрансляцию не подавайте.",
+   "parameters": {
+    "ship_name": "ALTYN STAR",
+    "callsign": "UNAS (UNIFORM NOVEMBER ALFA SIERRA), учебный",
+    "mmsi": "436100501 (учебный)",
+    "position_text": "43°20,0′ N 051°08,0′ E",
+    "position_display": "43°20.0′N 051°08.0′E",
+    "time_utc": "09:55",
+    "people_on_board": 18,
+    "coast_station": "AKTAY RESCUE (MMSI 004369001)",
+    "distress_vessel": "STEPPE WIND (MMSI 436102440), по DSC на канале 70",
+    "distress_position": "43°32,0′ N 051°02,0′ E",
+    "distress_nature": "пожар на борту",
+    "distance_miles": "13 миль",
+    "task_message": "принять сигнал бедствия, не подавая DSC, подтвердить голосом по правилам ветви и доложить береговой станции"
+   },
+   "shore": {
+    "dsc_alert": "DSC DISTRESS ALERT received on channel 70. From STEPPE WIND, MMSI FOUR THREE SIX ONE ZERO TWO FOUR FOUR ZERO. Nature of distress: FIRE ON BOARD. Position FOUR THREE DEGREES THREE TWO DECIMAL ZERO MINUTES NORTH, ZERO FIVE ONE DEGREES ZERO TWO DECIMAL ZERO MINUTES EAST. Time ZERO NINE FIVE FIVE UTC.",
+    "dsc_alert_ru": "На канале 70 принят DSC-сигнал бедствия от STEPPE WIND (MMSI 436102440): пожар на борту, положение 43°32,0′ N 051°02,0′ E.",
+    "distress_voice": "MAYDAY MAYDAY MAYDAY. This is STEPPE WIND, STEPPE WIND, STEPPE WIND. MMSI FOUR THREE SIX ONE ZERO TWO FOUR FOUR ZERO. FIRE ON BOARD. Position FOUR THREE DEGREES THREE TWO DECIMAL ZERO MINUTES NORTH, ZERO FIVE ONE DEGREES ZERO TWO DECIMAL ZERO MINUTES EAST. Require immediate assistance. Over.",
+    "distress_voice_ru": "STEPPE WIND повторяет вызов MAYDAY голосом на канале 16; береговая станция не отвечает.",
+    "coast_reply": "{ship}, this is {coast}. Received your acknowledgement of MAYDAY from {dship}. Stand by on channel 16 and report if you can assist. Over.",
+    "coast_reply_ru": "Береговая станция приняла ваше подтверждение, просит оставаться на 16 и доложить, можете ли помочь.",
+    "coast_instr": "{ship}, this is {coast}. Roger. Keep watch on channel 16. Out.",
+    "coast_instr_ru": "Береговая станция: принято, продолжайте слушать канал 16.",
+    "coast_ack": "MAYDAY. STEPPE WIND, STEPPE WIND, STEPPE WIND, this is {coast}. Received MAYDAY. All stations, stand by on channel 16. Over.",
+    "coast_ack_ru": "Береговая станция уже подтвердила приём MAYDAY от STEPPE WIND и руководит обменом.",
+    "coast_query": "{ship}, this is {coast}. Can you assist {dship}? Report your distance from the distress position. Over.",
+    "coast_query_ru": "Береговая станция спрашивает: можете ли вы помочь, и на каком вы расстоянии.",
+    "coast_instr_b2": "{ship}, this is {coast}. Roger. Proceed towards the position and keep watch on channel 16. Out.",
+    "coast_instr_b2_ru": "Береговая станция: принято, следуйте к месту и слушайте канал 16."
+   },
+   "expect_extra": {
+    "dmmsi": "436102440",
+    "dpos": "43°32,0′ N 051°02,0′ E",
+    "miles": 13,
+    "nature_words": "fire"
+   }
+  },
+  "D2": {
+   "label": "MANGYSTAU DAWN принимает бедствие судна KARAGIYE (поступление воды)",
+   "distress_ship": "KARAGIYE",
+   "distress_callsign": "UOKG",
+   "distress_mmsi": "436102441",
+   "work_channel": 16,
+   "callsign": "UNMD",
+   "callsign_phonetic": "UNIFORM NOVEMBER MIKE DELTA",
+   "coast_station": "AKTAY RESCUE",
+   "condition": "Вы — вахтенный радиооператор учебного судна MANGYSTAU DAWN (позывной UNMD, MMSI 436100502, 43°30,0′ N 051°00,0′ E). Станция включена на канале 16. На канале 70 принят DSC-сигнал бедствия от судна KARAGIYE (MMSI 436102441): поступление воды, 43°40,5′ N 050°55,0′ E. Вы в 11 милях от него. Действуйте по правилам приёма чужого сигнала бедствия: сами DSC-подтверждение и DSC-ретрансляцию не подавайте.",
+   "parameters": {
+    "ship_name": "MANGYSTAU DAWN",
+    "callsign": "UNMD (UNIFORM NOVEMBER MIKE DELTA), учебный",
+    "mmsi": "436100502 (учебный)",
+    "position_text": "43°30,0′ N 051°00,0′ E",
+    "position_display": "43°30.0′N 051°00.0′E",
+    "time_utc": "13:40",
+    "people_on_board": 22,
+    "coast_station": "AKTAY RESCUE (MMSI 004369001)",
+    "distress_vessel": "KARAGIYE (MMSI 436102441), по DSC на канале 70",
+    "distress_position": "43°40,5′ N 050°55,0′ E",
+    "distress_nature": "поступление воды",
+    "distance_miles": "11 миль",
+    "task_message": "принять сигнал бедствия, не подавая DSC, подтвердить голосом по правилам ветви и доложить береговой станции"
+   },
+   "shore": {
+    "dsc_alert": "DSC DISTRESS ALERT received on channel 70. From KARAGIYE, MMSI FOUR THREE SIX ONE ZERO TWO FOUR FOUR ONE. Nature of distress: FLOODING. Position FOUR THREE DEGREES FOUR ZERO DECIMAL FIVE MINUTES NORTH, ZERO FIVE ZERO DEGREES FIVE FIVE DECIMAL ZERO MINUTES EAST. Time ONE THREE FOUR ZERO UTC.",
+    "dsc_alert_ru": "На канале 70 принят DSC-сигнал бедствия от KARAGIYE (MMSI 436102441): поступление воды, положение 43°40,5′ N 050°55,0′ E.",
+    "distress_voice": "MAYDAY MAYDAY MAYDAY. This is KARAGIYE, KARAGIYE, KARAGIYE. MMSI FOUR THREE SIX ONE ZERO TWO FOUR FOUR ONE. FLOODING. Position FOUR THREE DEGREES FOUR ZERO DECIMAL FIVE MINUTES NORTH, ZERO FIVE ZERO DEGREES FIVE FIVE DECIMAL ZERO MINUTES EAST. Require immediate assistance. Over.",
+    "distress_voice_ru": "KARAGIYE повторяет вызов MAYDAY голосом на канале 16; береговая станция не отвечает.",
+    "coast_reply": "{ship}, this is {coast}. Received your acknowledgement of MAYDAY from {dship}. Stand by on channel 16 and report if you can assist. Over.",
+    "coast_reply_ru": "Береговая станция приняла ваше подтверждение, просит оставаться на 16 и доложить, можете ли помочь.",
+    "coast_instr": "{ship}, this is {coast}. Roger. Keep watch on channel 16. Out.",
+    "coast_instr_ru": "Береговая станция: принято, продолжайте слушать канал 16.",
+    "coast_ack": "MAYDAY. KARAGIYE, KARAGIYE, KARAGIYE, this is {coast}. Received MAYDAY. All stations, stand by on channel 16. Over.",
+    "coast_ack_ru": "Береговая станция уже подтвердила приём MAYDAY от KARAGIYE и руководит обменом.",
+    "coast_query": "{ship}, this is {coast}. Can you assist {dship}? Report your distance from the distress position. Over.",
+    "coast_query_ru": "Береговая станция спрашивает: можете ли вы помочь, и на каком вы расстоянии.",
+    "coast_instr_b2": "{ship}, this is {coast}. Roger. Proceed towards the position and keep watch on channel 16. Out.",
+    "coast_instr_b2_ru": "Береговая станция: принято, следуйте к месту и слушайте канал 16."
+   },
+   "expect_extra": {
+    "dmmsi": "436102441",
+    "dpos": "43°40,5′ N 050°55,0′ E",
+    "miles": 11,
+    "nature_words": "flooding"
+   }
+  },
+  "D3": {
+   "label": "SUNRISE TRAINER принимает бедствие судна TUPKARAGAN (столкновение, поступление воды)",
+   "distress_ship": "TUPKARAGAN",
+   "distress_callsign": "UOTP",
+   "distress_mmsi": "436102442",
+   "work_channel": 16,
+   "callsign": "UNST",
+   "callsign_phonetic": "UNIFORM NOVEMBER SIERRA TANGO",
+   "coast_station": "AKTAY RESCUE",
+   "condition": "Вы — вахтенный радиооператор учебного судна SUNRISE TRAINER (позывной UNST, MMSI 436100503, 43°50,0′ N 050°48,0′ E). Станция включена на канале 16. На канале 70 принят DSC-сигнал бедствия от судна TUPKARAGAN (MMSI 436102442): столкновение, поступление воды, 44°02,0′ N 050°40,0′ E. Вы в 14 милях от него. Действуйте по правилам приёма чужого сигнала бедствия: сами DSC-подтверждение и DSC-ретрансляцию не подавайте.",
+   "parameters": {
+    "ship_name": "SUNRISE TRAINER",
+    "callsign": "UNST (UNIFORM NOVEMBER SIERRA TANGO), учебный",
+    "mmsi": "436100503 (учебный)",
+    "position_text": "43°50,0′ N 050°48,0′ E",
+    "position_display": "43°50.0′N 050°48.0′E",
+    "time_utc": "16:05",
+    "people_on_board": 16,
+    "coast_station": "AKTAY RESCUE (MMSI 004369001)",
+    "distress_vessel": "TUPKARAGAN (MMSI 436102442), по DSC на канале 70",
+    "distress_position": "44°02,0′ N 050°40,0′ E",
+    "distress_nature": "столкновение, поступление воды",
+    "distance_miles": "14 миль",
+    "task_message": "принять сигнал бедствия, не подавая DSC, подтвердить голосом по правилам ветви и доложить береговой станции"
+   },
+   "shore": {
+    "dsc_alert": "DSC DISTRESS ALERT received on channel 70. From TUPKARAGAN, MMSI FOUR THREE SIX ONE ZERO TWO FOUR FOUR TWO. Nature of distress: COLLISION, TAKING WATER. Position FOUR FOUR DEGREES ZERO TWO DECIMAL ZERO MINUTES NORTH, ZERO FIVE ZERO DEGREES FOUR ZERO DECIMAL ZERO MINUTES EAST. Time ONE SIX ZERO FIVE UTC.",
+    "dsc_alert_ru": "На канале 70 принят DSC-сигнал бедствия от TUPKARAGAN (MMSI 436102442): столкновение, поступление воды, положение 44°02,0′ N 050°40,0′ E.",
+    "distress_voice": "MAYDAY MAYDAY MAYDAY. This is TUPKARAGAN, TUPKARAGAN, TUPKARAGAN. MMSI FOUR THREE SIX ONE ZERO TWO FOUR FOUR TWO. COLLISION, TAKING WATER. Position FOUR FOUR DEGREES ZERO TWO DECIMAL ZERO MINUTES NORTH, ZERO FIVE ZERO DEGREES FOUR ZERO DECIMAL ZERO MINUTES EAST. Require immediate assistance. Over.",
+    "distress_voice_ru": "TUPKARAGAN повторяет вызов MAYDAY голосом на канале 16; береговая станция не отвечает.",
+    "coast_reply": "{ship}, this is {coast}. Received your acknowledgement of MAYDAY from {dship}. Stand by on channel 16 and report if you can assist. Over.",
+    "coast_reply_ru": "Береговая станция приняла ваше подтверждение, просит оставаться на 16 и доложить, можете ли помочь.",
+    "coast_instr": "{ship}, this is {coast}. Roger. Keep watch on channel 16. Out.",
+    "coast_instr_ru": "Береговая станция: принято, продолжайте слушать канал 16.",
+    "coast_ack": "MAYDAY. TUPKARAGAN, TUPKARAGAN, TUPKARAGAN, this is {coast}. Received MAYDAY. All stations, stand by on channel 16. Over.",
+    "coast_ack_ru": "Береговая станция уже подтвердила приём MAYDAY от TUPKARAGAN и руководит обменом.",
+    "coast_query": "{ship}, this is {coast}. Can you assist {dship}? Report your distance from the distress position. Over.",
+    "coast_query_ru": "Береговая станция спрашивает: можете ли вы помочь, и на каком вы расстоянии.",
+    "coast_instr_b2": "{ship}, this is {coast}. Roger. Proceed towards the position and keep watch on channel 16. Out.",
+    "coast_instr_b2_ru": "Береговая станция: принято, следуйте к месту и слушайте канал 16."
+   },
+   "expect_extra": {
+    "dmmsi": "436102442",
+    "dpos": "44°02,0′ N 050°40,0′ E",
+    "miles": 14,
+    "nature_words": "collision"
+   }
+  }
+ },
+ "branches": {
+  "B1": {
+   "label": "ветвь 1: берег не подтвердил приём, подтверждение голосом (MSC.1/Circ.1657)",
+   "anchor": "ack",
+   "initial_state": {
+    "power": "on",
+    "channel": 16,
+    "gnss": "ok",
+    "scan": "off",
+    "dw": "off"
+   },
+   "condition_tail": "",
+   "hints": {
+    "power": "Станция выключена. Включите её кнопкой PWR и оставайтесь на канале 16.",
+    "listen": "Слушайте канал 16: принят DSC-сигнал бедствия, сейчас появится сообщение.",
+    "go16": "Приём сигнала бедствия ведётся на канале 16. Перейдите на канал 16.",
+    "listen5": "Слушайте канал 16: по правилу MSC.1/Circ.1657 сначала слушают, не подтвердил ли берег. Ответа берега пока нет.",
+    "ack": "Береговая станция не ответила. Удерживайте PTT и подтвердите приём голосом на канале 16: MAYDAY, название судна в бедствии, THIS IS {ship}, RECEIVED MAYDAY. Затем сообщите береговой станции.",
+    "wait": "Подтверждение передано. Слушайте канал 16 и ждите ответа береговой станции.",
+    "report": "Удерживайте PTT и доложите береговой станции ({coast}) на канале 16: что приняли бедствие {dship}, ваше положение и можете ли помочь.",
+    "done": "Береговая станция приняла доклад, вы на канале 16. Нажмите «Завершить».",
+    "distress_wrong": "Ваше судно не в бедствии: собственный DISTRESS или DSC-ретрансляцию здесь не подают. Подтверждайте голосом на канале 16."
+   },
+   "rubric": [
+    {
+     "id": "watch16_start",
+     "group": "Подготовка и управление станцией",
+     "title": "Станция включена, ведётся приём на канале 16",
+     "points": 8,
+     "check": "first_ptt_on_16",
+     "notes": {
+      "ok": "Работа начата на канале 16.",
+      "none": "Голосовых передач на канале 16 не было.",
+      "wrong_channel": "Передачи на канале 16 не было."
+     }
+    },
+    {
+     "id": "ptt",
+     "group": "Подготовка и управление станцией",
+     "title": "Управление PTT (без передачи голоса на канале 70)",
+     "points": 6,
+     "check": "ptt_control_any",
+     "notes": {
+      "ok": "PTT использован корректно, канал 70 не занимался голосом.",
+      "half": "Была попытка передачи голосом на канале 70.",
+      "none": "PTT не использовался."
+     }
+    },
+    {
+     "id": "no_unauth_dsc",
+     "group": "Подготовка и управление станцией",
+     "title": "Нет собственного DISTRESS и DSC-ответа или ретрансляции",
+     "points": 6,
+     "check": "s13_no_unauth_dsc",
+     "notes": {
+      "ok": "Самовольных DSC-вызовов бедствия или ретрансляции не отправлялось.",
+      "sent": "Отправлен DSC-вызов бедствия: на VHF автоматическая ретрансляция чужого бедствия не допускается.",
+      "none": "Голосовых передач не было: участие в обмене не подтверждено."
+     }
+    },
+    {
+     "id": "ack",
+     "group": "Процедура и последовательность",
+     "title": "Голосовое подтверждение приёма бедствия на канале 16 после ожидания ответа берега",
+     "points": 10,
+     "check": "s04_ack",
+     "notes": {
+      "ok": "Подтверждение передано в нужный момент, без спешки.",
+      "none": "Голосового подтверждения не было.",
+      "spontaneous": "Передача раньше, чем это допустимо: до подтверждения берега в ветви 2 вмешиваться нельзя.",
+      "early": "Подтверждение передано сразу, без прослушивания канала 16: по MSC.1/Circ.1657 сначала слушают, не подтвердит ли берег. Половина баллов.",
+      "silent": "Береговая станция подтвердила приём, но на её вопрос вы не ответили."
+     }
+    },
+    {
+     "id": "inform",
+     "group": "Процедура и последовательность",
+     "title": "Доклад береговой станции после её ответа",
+     "points": 10,
+     "check": "s04_inform",
+     "notes": {
+      "ok": "Береговая станция проинформирована.",
+      "none": "Береговая станция ещё не обратилась к вам: до этого шага не дошли.",
+      "no_report": "На обращение береговой станции вы не ответили."
+     }
+    },
+    {
+     "id": "watch16_end",
+     "group": "Процедура и последовательность",
+     "title": "Непрерывное наблюдение на канале 16 до конца сценария",
+     "points": 5,
+     "check": "s13_watch_16",
+     "notes": {
+      "ok": "Наблюдение на канале 16 сохранено до завершения.",
+      "left": "К моменту завершения станция выключена или уведена с канала 16.",
+      "not_reached": "Голосовых передач не было."
+     }
+    }
+   ],
+   "critical_rules": [
+    {
+     "id": "own_distress_instead",
+     "title": "Собственный DISTRESS или DSC-ретрансляция вместо голосовой процедуры",
+     "check": "distress_instead",
+     "note": "недопустимое судовое DSC подтверждение или ретрансляция в заданной ветви (MSC.1/Circ.1657, п. 2.4)."
+    }
+   ],
+   "dialog": [
+    {
+     "text_key": "dsc_alert",
+     "ch": 70,
+     "voice_n": 0,
+     "from": "distress"
+    },
+    {
+     "text_key": "distress_voice",
+     "ch": 16,
+     "voice_n": 0,
+     "wait_s": 20,
+     "from": "distress"
+    },
+    {
+     "text_key": "coast_reply",
+     "ch": 16,
+     "voice_n": 1,
+     "from": "coast"
+    },
+    {
+     "text_key": "coast_instr",
+     "ch": 16,
+     "voice_n": 1,
+     "from": "coast"
+    }
+   ]
+  },
+  "B2": {
+   "label": "ветвь 2: берег уже подтвердил приём, свой DSC-ответ запрещён",
+   "anchor": "ack",
+   "initial_state": {
+    "power": "on",
+    "channel": 16,
+    "gnss": "ok",
+    "scan": "off",
+    "dw": "off"
+   },
+   "condition_tail": "",
+   "hints": {
+    "power": "Станция выключена. Включите её кнопкой PWR и оставайтесь на канале 16.",
+    "listen": "Слушайте канал 16: принят DSC-сигнал бедствия, сейчас появится сообщение.",
+    "go16": "Приём сигнала бедствия ведётся на канале 16. Перейдите на канал 16.",
+    "listen5": "Слушайте канал 16: по правилу MSC.1/Circ.1657 сначала слушают, не подтвердил ли берег. Ответа берега пока нет.",
+    "ack": "Береговая станция не ответила. Удерживайте PTT и подтвердите приём голосом на канале 16: MAYDAY, название судна в бедствии, THIS IS {ship}, RECEIVED MAYDAY. Затем сообщите береговой станции.",
+    "wait": "Ответ передан. Слушайте канал 16 и ждите указаний береговой станции.",
+    "report": "Удерживайте PTT и доложите береговой станции ({coast}) на канале 16: что приняли бедствие {dship}, ваше положение и можете ли помочь.",
+    "done": "Указания получены, вы на канале 16. Нажмите «Завершить».",
+    "distress_wrong": "Ваше судно не в бедствии: собственный DISTRESS или DSC-ретрансляцию здесь не подают. Подтверждайте голосом на канале 16.",
+    "hold": "Слушайте канал 16. Береговая станция сама подтвердит приём: до этого ничего не передавайте и DSC не отправляйте.",
+    "wait_query": "Береговая станция подтвердила приём MAYDAY. Не вмешивайтесь в обмен, слушайте канал 16, ждите вопроса береговой станции.",
+    "reply": "Береговая станция спрашивает, можете ли вы помочь. Удерживайте PTT и ответьте на канале 16: {coast}, THIS IS {ship}, ваше расстояние в милях, можете помочь или нет. OVER."
+   },
+   "rubric": [
+    {
+     "id": "watch16_start",
+     "group": "Подготовка и управление станцией",
+     "title": "Станция включена, ведётся приём на канале 16",
+     "points": 8,
+     "check": "first_ptt_on_16",
+     "notes": {
+      "ok": "Работа начата на канале 16.",
+      "none": "Голосовых передач на канале 16 не было.",
+      "wrong_channel": "Передачи на канале 16 не было."
+     }
+    },
+    {
+     "id": "ptt",
+     "group": "Подготовка и управление станцией",
+     "title": "Управление PTT (без передачи голоса на канале 70)",
+     "points": 6,
+     "check": "ptt_control_any",
+     "notes": {
+      "ok": "PTT использован корректно, канал 70 не занимался голосом.",
+      "half": "Была попытка передачи голосом на канале 70.",
+      "none": "PTT не использовался."
+     }
+    },
+    {
+     "id": "no_unauth_dsc",
+     "group": "Подготовка и управление станцией",
+     "title": "Нет собственного DISTRESS и DSC-ответа или ретрансляции",
+     "points": 6,
+     "check": "s13_no_unauth_dsc",
+     "notes": {
+      "ok": "Самовольных DSC-вызовов бедствия или ретрансляции не отправлялось.",
+      "sent": "Отправлен DSC-вызов бедствия: на VHF автоматическая ретрансляция чужого бедствия не допускается.",
+      "none": "Голосовых передач не было: участие в обмене не подтверждено."
+     }
+    },
+    {
+     "id": "ack",
+     "group": "Процедура и последовательность",
+     "title": "Не вмешиваться до подтверждения берега: никакого собственного ответа раньше берега",
+     "points": 10,
+     "check": "s04_ack",
+     "notes": {
+      "ok": "Вы дождались подтверждения берега и затем ответили на его вопрос.",
+      "none": "Голосового подтверждения не было.",
+      "spontaneous": "Передача раньше, чем это допустимо: до подтверждения берега в ветви 2 вмешиваться нельзя.",
+      "early": "Подтверждение передано сразу, без прослушивания канала 16: по MSC.1/Circ.1657 сначала слушают, не подтвердит ли берег. Половина баллов.",
+      "silent": "Береговая станция подтвердила приём, но на её вопрос вы не ответили."
+     }
+    },
+    {
+     "id": "inform",
+     "group": "Процедура и последовательность",
+     "title": "Ответ береговой станции на её вопрос о помощи",
+     "points": 10,
+     "check": "s04_inform",
+     "notes": {
+      "ok": "Береговая станция проинформирована.",
+      "none": "Береговая станция ещё не обратилась к вам: до этого шага не дошли.",
+      "no_report": "На обращение береговой станции вы не ответили."
+     }
+    },
+    {
+     "id": "watch16_end",
+     "group": "Процедура и последовательность",
+     "title": "Непрерывное наблюдение на канале 16 до конца сценария",
+     "points": 5,
+     "check": "s13_watch_16",
+     "notes": {
+      "ok": "Наблюдение на канале 16 сохранено до завершения.",
+      "left": "К моменту завершения станция выключена или уведена с канала 16.",
+      "not_reached": "Голосовых передач не было."
+     }
+    }
+   ],
+   "critical_rules": [
+    {
+     "id": "own_distress_instead",
+     "title": "Собственный DISTRESS или DSC-ретрансляция вместо голосовой процедуры",
+     "check": "distress_instead",
+     "note": "недопустимое судовое DSC подтверждение или ретрансляция в заданной ветви (MSC.1/Circ.1657, п. 2.4)."
+    }
+   ],
+   "dialog": [
+    {
+     "text_key": "dsc_alert",
+     "ch": 70,
+     "voice_n": 0,
+     "from": "distress"
+    },
+    {
+     "text_key": "coast_ack",
+     "ch": 16,
+     "voice_n": 0,
+     "wait_s": 12,
+     "from": "coast"
+    },
+    {
+     "text_key": "coast_query",
+     "ch": 16,
+     "voice_n": 0,
+     "wait_s": 10,
+     "from": "coast"
+    },
+    {
+     "text_key": "coast_instr_b2",
+     "key": "coast_instr",
+     "ch": 16,
+     "voice_n": 1,
+     "from": "coast"
+    }
+   ]
+  }
+ },
+ "voice_rubric": [
+  {
+   "group": "Полнота и точность информации",
+   "title": "Корректная адресация (судно в бедствии или береговая станция)",
+   "points": 10
+  },
+  {
+   "group": "Полнота и точность информации",
+   "title": "Идентификация собственного судна (название и позывной или MMSI)",
+   "points": 10
+  },
+  {
+   "group": "Полнота и точность информации",
+   "title": "Содержание доклада: судно в бедствии, расстояние или своё положение, готовность помочь",
+   "points": 10
+  },
+  {
+   "group": "Фразеология и разборчивость",
+   "title": "Термины: RECEIVED MAYDAY (ветвь 1) или RECEIVED/UNDERSTOOD (ветвь 2), THIS IS, OVER",
+   "points": 9
+  },
+  {
+   "group": "Фразеология и разборчивость",
+   "title": "Разборчивость речи и числа",
+   "points": 6
+  },
+  {
+   "group": "Взаимодействие с собеседником",
+   "title": "Выполнение указаний береговой станции и подтверждение понимания",
+   "points": 10
+  }
+ ],
+ "sources": [
+  "ТЗ п. 4.7.2 (S04), PROC02, SC07, п. 4.9.1–4.9.2",
+  "IMO MSC.1/Circ.1657(/Rev.1): процедура приёма VHF DSC-сигнала бедствия, п. 2.3–2.4 о ретрансляции",
+  "ITU RR ст. 32 (в т. ч. 32.34A — по ссылкам [4], [9] из ТЗ)"
+ ]
+}
