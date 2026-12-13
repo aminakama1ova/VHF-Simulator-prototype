@@ -734,7 +734,7 @@ class Control(BaseModel):
 
 
 EXAM_ALLOWED = {"mark", "tech_stop"}   # ТЗ INS02: в экзамене только фиксация эпизода и техническое прерывание
-ROLE_LABEL = {"shore": "Берег", "ship": "Судно", "vts": "VTS"}
+ROLE_LABEL = {"shore": "Берег", "ship": "Судно", "vts": "VTS", "air": "Воздушное судно"}
 DSC_CAT = {"routine": "ROUTINE", "safety": "SAFETY", "urgency": "URGENCY", "distress_ack": "DISTRESS ACK"}
 
 
