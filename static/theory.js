@@ -355,3 +355,50 @@ function thImportDlg(after){const m=el('p',{class:'vmsg'});let text='',fmt='csv'
 async function thSchemaDlg(){try{const s=await api('/api/bank/schema');
  modal('Схема файла банка вопросов',el('div',null,el('ul',{class:'thul'},s.rules.map(r=>el('li',null,r))),el('p',null,el('b',null,'Столбцы: '),s.columns.join(', ')),el('p',null,el('b',null,'Обязательные: '),s.required.join(', ')),
   el('p',null,el('b',null,'Допустимые значения: '),'difficulty — '+s.difficulty.join('/')+'; language — '+s.language.join('/')+'; status — '+s.status.join('/')),el('p',{class:'note'},'Темы: '+Object.entries(s.topics).map(([k,n])=>k+' '+n).join('; '))))}catch(e){alert(e.message)}}
+
+
+/* ---- A7 (NOR02, NOR03, IMO MSC.1/Circ.1676): поколения оборудования в «Обучении» ---- */
+(function(){
+  const A7_HTML = `
+  <section class="card th-a7" id="a7-equip-gen" aria-label="Поколения оборудования и MSC.1/Circ.1676">
+    <h2>Поколения УКВ / ГМССБ-оборудования и IMO MSC.1/Circ.1676 (NOR02, NOR03)</h2>
+    <p class="note">Учебный материал для раздела «Обучение». Переходные положения по реальному оборудованию не являются одобрением учебной программы.</p>
+    <ul class="thul">
+      <li><b>Профиль класса A (NOR02):</b> базовый профиль тренажёра — морская УКВ-радиостанция с ЦИВ (DSC) класса A. Возможности класса D не подменяют функции класса A, а оценка идёт по стандартам и матрице функций, а не по внешнему сходству с чужой панелью.</li>
+      <li><b>Предыдущие поколения и базовые модели:</b> ранние или упрощённые решения имели ограниченный набор функций и режимов, более жёсткую логику меню и базовую индикацию без современных подсказок и расширенных проверок.</li>
+      <li><b>Современный профиль — MSC.511(105) и IEC 61097-7:2025 (NOR03):</b> определяют актуальные эксплуатационные и технические требования к судовой VHF DSC — корректную работу DSC, дежурных приёмников, каналов, мощности, позиционирования и процедур безопасности.</li>
+      <li><b>Значение IMO MSC.1/Circ.1676:</b> циркуляр касается переходных положений в связи с доступностью нового оборудования ГМССБ. На практике это означает: важно знать актуальные требования и ограничения станции, проверять состояние перед работой и не путать переходные правила по оборудованию с аттестацией или одобрением курса.</li>
+    </ul>
+  </section>`;
+
+  function placeA7(){
+    if(document.getElementById('a7-equip-gen'))return;
+    const v=$('view');
+    if(!v||v.hidden)return;
+    if(typeof V!=='undefined'&&V.tab==='learn'){
+      v.insertAdjacentHTML('beforeend',A7_HTML);
+      return;
+    }
+    if(v.querySelector('.thrules')&&!v.querySelector('#a7-equip-gen')){
+      v.insertAdjacentHTML('beforeend',A7_HTML);
+    }
+  }
+
+  if(typeof showTab==='function'){
+    const _st=showTab;
+    showTab=function(k,sub){
+      const r=_st(k,sub);
+      setTimeout(placeA7,30);
+      return r;
+    };
+  }
+  const _thHome=typeof thHome==='function'?thHome:null;
+  if(_thHome){
+    thHome=function(v,s,m){
+      const r=_thHome(v,s,m);
+      setTimeout(placeA7,30);
+      return r;
+    };
+  }
+  setInterval(placeA7,800);
+})();

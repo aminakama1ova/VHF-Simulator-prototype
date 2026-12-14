@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
-const R=[['VHF04','Питание, громкость, канал → журнал'],['VHF05','PTT: удерживать для передачи'],['VHF07','HIGH 25 Вт / LOW 0,5 Вт'],['VHF10','Канал 16; на 70 голос запрещён'],['VHF11','Двойное наблюдение и сканирование'],['DSC04','DISTRESS: крышка + 3 с удержания'],['DSC04a','Distress без GNSS не блокируется'],['DSC08','Потеря GNSS, ручной ввод'],['PROC01','После DSC distress — голос на 16'],['PROC03','Отмена ложного distress'],['PROC05','PAN PAN: DSC urgency или голос на 16'],['DSC07','Журнал вызовов'],['VHF09','Занятость канала: слушать до передачи'],['DSC01','Судовые данные: MMSI и позывной'],['UI02','Бренд на панели, метка «Учебный»']];
-const done={};$('rules').innerHTML=R.map(r=>`<li id="r-${r[0]}">${r[1]}</li>`).join('');
-const mark=id=>{if(!done[id]){done[id]=1;$('r-'+id).classList.add('done')}};mark('UI02');
+const R=[['VHF04','Питание, громкость, канал → журнал'],['VHF05','PTT: удерживать для передачи'],['VHF07','HIGH 25 Вт / LOW 0,5 Вт'],['VHF10','Канал 16; на 70 голос запрещён'],['VHF11','Двойное наблюдение и сканирование'],['DSC04','DISTRESS: крышка + 3 с удержания'],['DSC04a','Distress без GNSS не блокируется'],['DSC08','Потеря GNSS, ручной ввод'],['PROC01','После DSC distress — голос на 16'],['PROC03','Отмена ложного distress'],['DSC07','Журнал вызовов'],['UI01','Русский интерфейс, англ. панель + справка'],['UI02','Бренд на панели, метка «Учебный»'],['UI04','Статусы не только цветом, фокус и клавиши']];
+const done={};$('rules').innerHTML=R.map(r=>`<li id="r-${r[0]}"><b>${r[0]}</b> ${r[1]}</li>`).join('');
+const mark=id=>{if(!done[id]){done[id]=1;const el=$('r-'+id);if(el)el.classList.add('done')}};mark('UI02');mark('UI01');
 const CH={6:'SAR, связь с судами/ЛА',13:'Безопасность, мостик–мостик',16:'Бедствие, срочность, вызов',70:'Только DSC · голос запрещён',12:'Порт (оп. службы)',9:'Вызов/рабочий',14:'Порт (оп. службы)',67:'Рабочий (безопасность)',72:'Межсудовой'};
 const S={on:0,ch:16,hi:1,gnss:1,tx:0,dw:0,scan:0,menu:null,cur:0,leaf:null,dist:0,flap:0,mode:'Обучение',seq:0,calls:[],pos:'43°14.5′N 076°57.0′E',basePos:'43°14.5′N 076°57.0′E',busy:0};
 const MENU=[
@@ -31,7 +31,7 @@ if(S.urgSent)h+='<div style="'+L1+'">'+(S.urgCat||'URGENCY')+' отправле�
 h+='<div class="sim">Учебный симулятор · MARINE BOLASHAK</div>';L.innerHTML=h;
 L.querySelectorAll('li').forEach(li=>li.onclick=()=>{if(S.urg)S.urg.row=+li.dataset.i;else S.cur=+li.dataset.i;ent()})}
 function setCh(n,quiet){if(!S.on)return;S.ch=((n-1+89)%89)+1;if(quiet){draw();return}if(S.scan){S.scan=0;$('scan').setAttribute('aria-pressed',false);log('Сканирование ВЫКЛ (выбран канал '+S.ch+')','scan',{on:0,by:'channel'});mark('VHF11')}log('Канал '+S.ch,'channel',{ch:S.ch});mark('VHF04');if(S.ch===70)hint('канал 70 только для DSC, голос запрещён.');else hint('16 — быстрый доступ (кнопка 16).');draw()}
-function pw(){S.on=!S.on;$('pwr').setAttribute('aria-pressed',S.on);log(S.on?'Питание ВКЛ, загрузка':'Питание ВЫКЛ (журнал сохранён)','power',{on:S.on?1:0});mark('VHF04');if(!S.on){S.menu=null;S.leaf=null}hint(S.on?'выберите канал 16 и удерживайте PTT.':'включите станцию кнопкой PWR.');draw()}
+function pw(){S.on=!S.on;$('pwr').setAttribute('aria-pressed',S.on);mark('UI04');log(S.on?'Питание ВКЛ, загрузка':'Питание ВЫКЛ (журнал сохранён)','power',{on:S.on?1:0});mark('VHF04');if(!S.on){S.menu=null;S.leaf=null}hint(S.on?'выберите канал 16 и удерживайте PTT.':'включите станцию кнопкой PWR.');draw()}
 function toggle(id,key,txt,rule){if(!S.on)return;S[key]=!S[key];$(id).setAttribute('aria-pressed',!!S[key]);if(key==='dw'&&S.dw){S.scan=0;$('scan').setAttribute('aria-pressed',false)}if(key==='scan'&&S.scan){S.dw=0;$('dw').setAttribute('aria-pressed',false)}log(txt+(S[key]?' ВКЛ':' ВЫКЛ'),key,{on:S[key]?1:0});mark(rule);draw()}
 function hl(){if(!S.on)return;S.hi=!S.hi;$('hl').setAttribute('aria-pressed',!S.hi);log('Мощность '+(S.hi?'HIGH 25 Вт':'LOW 0,5 Вт'));mark('VHF07');draw()}
 function gn(){if(!S.on)return;if(S.gnssFault){log('GNSS: приёмник неисправен, позиции нет','gnss',{ok:0});mark('DSC08');hint('GNSS неисправен: введите позицию вручную (МЕНЮ → Судовые данные → Позиция и UTC).');draw();return}S.gnss=!S.gnss;$('gnss').setAttribute('aria-pressed',S.gnss);S.pos=S.gnss?S.basePos:'ручной ввод: нет данных';log(S.gnss?'GNSS восстановлен':'GNSS потерян, позиция устарела','gnss',{ok:S.gnss?1:0});mark('DSC08');hint(S.gnss?'GNSS в норме.':'введите позицию вручную (МЕНЮ → Судовые данные) — distress всё равно доступен.');draw()}
@@ -71,7 +71,7 @@ $('flap').onclick=flap;$('dist').onpointerdown=dStart;$('dist').onpointerup=()=>
 ['vol','sql','dim'].forEach(i=>$(i).oninput=()=>{if(i==='vol'||i==='sql'){log((i==='vol'?'Громкость ':'SQL ')+$(i).value);mark('VHF04')}draw()});
 function setMode(m){document.querySelectorAll('.modes button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));S.mode=m}
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{if(S.inAtt)return;setMode(b.dataset.m);log('Режим: '+S.mode);hint(S.mode==='Обучение'?'подсказки включены.':'')});
-let held=0;document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();if(!held){held=1;ptt(1)}}else if(e.key==='ArrowRight')setCh(S.ch+1);else if(e.key==='ArrowLeft')setCh(S.ch-1);else if(e.key==='1')setCh(16);else if(e.key==='m')openMenu();else if(e.key==='Enter'&&!(e.target.tagName==='BUTTON'))ent();else if(e.key==='Escape')back();else if(e.key==='ArrowDown'&&S.menu){e.preventDefault();nav(1)}else if(e.key==='ArrowUp'&&S.menu){e.preventDefault();nav(-1)}});
+let held=0;document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;mark('UI04');if(e.code==='Space'){e.preventDefault();if(!held){held=1;ptt(1)}}else if(e.key==='ArrowRight')setCh(S.ch+1);else if(e.key==='ArrowLeft')setCh(S.ch-1);else if(e.key==='1')setCh(16);else if(e.key==='m')openMenu();else if(e.key==='Enter'&&!(e.target.tagName==='BUTTON'))ent();else if(e.key==='Escape')back();else if(e.key==='ArrowDown'&&S.menu){e.preventDefault();nav(1)}else if(e.key==='ArrowUp'&&S.menu){e.preventDefault();nav(-1)}});
 document.addEventListener('keyup',e=>{if(e.code==='Space'){held=0;ptt(0)}});
 setInterval(()=>{if(S.on&&!S.menu)draw()},1000);hint('включите станцию кнопкой PWR.');draw();
 
@@ -477,3 +477,20 @@ function dscAlarm(){try{const C=window.AudioContext||window.webkitAudioContext;i
 const _rxS04=rx;rx=function(m){if(m&&m.key==='dsc_alert'&&m.ch===70){const s=say;say=function(){};try{_rxS04(m)}finally{say=s}S.dscAlert={from:m.from||'',t:utc().slice(0,5)};dscAlarm();draw();return}_rxS04(m)};
 const _clrS04=clearExtras;clearExtras=function(){S.dscAlert=null;_clrS04()};
 const _drawS04=draw;draw=function(){_drawS04();if(!S.on||S.menu||!S.dscAlert)return;const sim=$('lcd').querySelector('.sim');if(sim)sim.insertAdjacentHTML('beforebegin','<div style="'+L1+';color:#c00;font-weight:bold">DSC DISTRESS RCVD · '+esc(S.dscAlert.from)+' · '+S.dscAlert.t+' UTC</div>')};
+
+/* ---- A9 (UI01, UI04): текстовые метки питания/режима и доступность ---- */
+const _drawA9=draw;
+draw=function(){_drawA9();const L=$('lcd');if(!L)return;
+ if(!S.on){L.setAttribute('aria-label','Питание выключено');return}
+ const modeTag=S.dist?'ТРЕВОГА DISTRESS':S.tx?'ПЕРЕДАЧА TX':'ПРИЁМ RX';
+ L.setAttribute('aria-label',modeTag+', канал '+S.ch+', '+(S.gnss?'GNSS в норме':'нет GNSS'));
+ const sim=L.querySelector('.sim');
+ if(sim&&!L.querySelector('.ui04-tag')){
+  const tag=document.createElement('div');tag.className='ui04-tag';tag.style.cssText='font-size:16px;margin-top:2px';
+  tag.textContent='СОСТОЯНИЕ: '+modeTag+(S.busy&&S.ch===16?' · ЗАНЯТО':'')+(S.dscFault||S.chLock?' · СБОЙ':'');
+  sim.before(tag);
+ }else if(sim&&L.querySelector('.ui04-tag')){
+  const tag=L.querySelector('.ui04-tag');
+  tag.textContent='СОСТОЯНИЕ: '+modeTag+(S.busy&&S.ch===16?' · ЗАНЯТО':'')+(S.dscFault||S.chLock?' · СБОЙ':'');
+ }
+};

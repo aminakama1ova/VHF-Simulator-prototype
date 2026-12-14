@@ -22,7 +22,7 @@ input[type=range]{accent-color:var(--ok);width:100%}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 button.k{font:600 13px var(--f);color:var(--ink);background:var(--panel2);border:1px solid var(--edge);border-bottom-width:3px;border-radius:6px;padding:10px 4px;cursor:pointer;min-height:44px}
 button.k:hover{border-color:var(--ok)}button.k:active{transform:translateY(1px)}button.k[aria-pressed=true]{outline:2px solid var(--ok)}
-:is(button,input,li):focus-visible{outline:3px solid #fff;outline-offset:2px}
+:is(button,input,select,textarea,li,a):focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #080c0b}
 .ptt{grid-column:span 2;background:#23352e;font-size:15px}.ptt.on{background:var(--red);border-color:#ff8a80}
 .dist{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .flap{background:#3a1512;border:2px solid var(--red);color:#ffd9d4}.flap[aria-pressed=true]{background:#1a0e0d}
@@ -96,3 +96,9 @@ body.inatt #modenote,body.inatt #auth-in>label,body.inatt #varw{display:none!imp
 #t-cond{font-size:14px;line-height:1.4}
 /* 13.2: чуть плотнее панель станции, чтобы PTT целиком был виден на экране 1366×768 */
 main{padding:10px 18px}.radio{padding:12px 16px}.brand{margin-bottom:6px}.ctl{margin-top:10px}.keys{margin-top:10px}
+
+/* UI04: явные метки статусов в дополнение к цвету */
+.alert::before{content:"[!] "}
+.verdict.pass .vt::before{content:"[OK] "}
+.verdict.fail .vt::before,.verdict.low .vt::before{content:"[X] "}
+.verdict.review .vt::before{content:"[?] "}
